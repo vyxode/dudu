@@ -1,0 +1,2136 @@
+{
+ "titulo": "Lámpara LED con sensor de movimiento",
+ "resumen": "Una lámpara de escritorio que se enciende sola al detectar movimiento y se apaga poco a poco cuando no hay nadie. Un ESP32 lee el sensor PIR y controla la tira LED con un MOSFET.",
+ "dificultad": "media",
+ "tiempo": "3-4 h",
+ "moneda": "EUR",
+ "preguntas": [
+  "¿Quieres controlarla también desde el móvil por wifi?",
+  "¿Qué largo de tira LED necesitas?",
+  "¿Prefieres luz blanca cálida o fría?",
+  "¿Tienes soldador o lo quieres todo sin soldar?"
+ ],
+ "herramientas": [
+  {
+   "nombre": "Multímetro digital",
+   "uso": "Medir los 5 V de los raíles, ver que el sensor da 3,3 V y buscar cortocircuitos antes de enchufar.",
+   "especificacion": "Multímetro digital con continuidad (pitido) y escala de 10 A. Uno básico de 15 € sobra.",
+   "pasos": [
+    3,
+    5,
+    7,
+    8
+   ],
+   "imprescindible": true,
+   "precio": 15,
+   "alternativa": "",
+   "consejo": "Antes de enchufar nada, ponlo en continuidad y toca los raíles + y −. Si pita, hay un cortocircuito: no enchufes.",
+   "seguridad": "Para medir corriente cambia la punta roja al hueco de 10 A y devuélvela después.",
+   "opciones": {
+    "barato": {
+     "producto": "Multímetro básico autorrango con pitido de continuidad",
+     "proveedor": "AliExpress",
+     "precio": 12,
+     "por_que": "Mide todo lo de este proyecto. Las puntas son finas y algo frágiles."
+    },
+    "equilibrado": {
+     "producto": "UNI-T UT60EU (True RMS, 9999 cuentas)",
+     "proveedor": "PcComponentes",
+     "precio": 30.99,
+     "por_que": "Marca fiable, pantalla iluminada y buenas puntas: te dura años."
+    },
+    "calidad": {
+     "producto": "Fluke 101",
+     "proveedor": "Amazon",
+     "precio": 60,
+     "por_que": "El estándar de los profesionales: preciso, robusto y seguro hasta 600 V (CAT III)."
+    }
+   }
+  },
+  {
+   "nombre": "Soldador de estaño regulable",
+   "uso": "Soldar los dos cables a las almohadillas de la tira LED.",
+   "especificacion": "Soldador de 60 W con temperatura regulable (pon 330-350 °C), punta fina, soporte y esponja. Estaño de 0,8 mm con flux.",
+   "pasos": [
+    7
+   ],
+   "imprescindible": true,
+   "precio": 22,
+   "alternativa": "Conectores rápidos para tira LED de 10 mm y 2 pines, unos 3 €: se pinzan sin soldar.",
+   "consejo": "Calienta a la vez la almohadilla y el cable 2 segundos y luego acerca el estaño. Tiene que quedar brillante y con forma de volcán.",
+   "seguridad": "Déjalo siempre en su soporte, ventila el humo y lávate las manos al acabar.",
+   "opciones": {
+    "barato": {
+     "producto": "Soldador de lápiz de 60 W regulable, en kit con soporte y estaño",
+     "proveedor": "Amazon",
+     "precio": 14,
+     "por_que": "Calienta bien y regula la temperatura. La punta se gasta antes."
+    },
+    "equilibrado": {
+     "producto": "Pinecil V2 (USB-C, temperatura digital)",
+     "proveedor": "Botland",
+     "precio": 41.5,
+     "por_que": "Calienta en 6 segundos y es muy preciso. Necesita un cargador USB-C PD de 45 a 65 W, como el de un portátil."
+    },
+    "calidad": {
+     "producto": "Estación Weller WE1010 (70 W, digital)",
+     "proveedor": "RS Components",
+     "precio": 240.75,
+     "por_que": "Estación profesional: temperatura estable y puntas que se cambian sin herramientas."
+    }
+   }
+  },
+  {
+   "nombre": "Pelacables",
+   "uso": "Quitar la funda de los cables de 0,5 mm² sin cortar el cobre.",
+   "especificacion": "Pelacables automático o de muescas para 0,2-6 mm² (AWG 24-10).",
+   "pasos": [
+    7
+   ],
+   "imprescindible": true,
+   "precio": 8,
+   "alternativa": "Un cúter, girando el cable con cuidado para no cortar los hilos.",
+   "consejo": "Pela 5 mm en los cables de los bornes y 3 mm en los que van soldados.",
+   "seguridad": "",
+   "opciones": {
+    "barato": {
+     "producto": "Pelacables manual con escala de calibres",
+     "proveedor": "AliExpress",
+     "precio": 4,
+     "por_que": "Hace el trabajo, pero tienes que acertar tú el calibre."
+    },
+    "equilibrado": {
+     "producto": "Pelacables automático (tipo Jokari)",
+     "proveedor": "Amazon",
+     "precio": 13,
+     "por_que": "Se ajusta solo al cable: pelas de un gesto sin cortar hilos."
+    },
+    "calidad": {
+     "producto": "Knipex 12 62 180 ComStrip (0,2 a 6 mm²)",
+     "proveedor": "Amazon",
+     "precio": 45,
+     "por_que": "Alemán, autoajustable y con tope de longitud: pelado perfecto siempre."
+    }
+   }
+  },
+  {
+   "nombre": "Alicates de corte",
+   "uso": "Cortar el cable de 0,5 mm² y las bridas.",
+   "especificacion": "Alicates de corte diagonal pequeños, de electrónica (115-130 mm).",
+   "pasos": [
+    6,
+    7
+   ],
+   "imprescindible": true,
+   "precio": 6,
+   "alternativa": "Unas tijeras fuertes para el cable, nunca para patas de componentes.",
+   "consejo": "",
+   "seguridad": "Corta apuntando hacia abajo: los trocitos de cobre saltan.",
+   "opciones": {
+    "barato": {
+     "producto": "Alicate de corte al ras genérico",
+     "proveedor": "AliExpress",
+     "precio": 2.5,
+     "por_que": "Corta patas y cable fino. El filo dura poco."
+    },
+    "equilibrado": {
+     "producto": "Hakko CHP-170",
+     "proveedor": "Amazon",
+     "precio": 7,
+     "por_que": "El favorito en electrónica: corte limpio y al ras por muy poco dinero."
+    },
+    "calidad": {
+     "producto": "Knipex 78 61 125 Electronic Super Knips",
+     "proveedor": "Amazon",
+     "precio": 30,
+     "por_que": "Filo de 64 HRC: corta a ras sin esfuerzo durante años."
+    }
+   }
+  },
+  {
+   "nombre": "Destornillador plano de precisión",
+   "uso": "Apretar los bornes del módulo USB-C y ajustar los potenciómetros del sensor.",
+   "especificacion": "Plano de 2-2,5 mm.",
+   "pasos": [
+    3,
+    8
+   ],
+   "imprescindible": true,
+   "precio": 4,
+   "alternativa": "Un juego de destornilladores de precisión, de 8 a 12 €, sirve para todo.",
+   "consejo": "Los potenciómetros se giran poco: un cuarto de vuelta cada vez.",
+   "seguridad": "",
+   "opciones": {
+    "barato": {
+     "producto": "Juego de destornilladores de precisión",
+     "proveedor": "AliExpress",
+     "precio": 3,
+     "por_que": "Vale para los bornes, pero las puntas se desgastan."
+    },
+    "equilibrado": {
+     "producto": "Wera Kraftform Micro 2035, punta plana de 2,5 mm",
+     "proveedor": "Amazon",
+     "precio": 7,
+     "por_que": "La punta justa para los bornes azules y un mango cómodo."
+    },
+    "calidad": {
+     "producto": "Juego Wera Kraftform Micro de 12 piezas",
+     "proveedor": "Amazon",
+     "precio": 40,
+     "por_que": "Puntas duras y exactas para cualquier tornillo pequeño."
+    }
+   }
+  },
+  {
+   "nombre": "Taladro con broca de 3 mm",
+   "uso": "Hacer los agujeros de los tornillos del módulo y de las bridas de los postes.",
+   "especificacion": "Cualquier taladro con broca de madera de 3 mm.",
+   "pasos": [
+    1,
+    3,
+    6
+   ],
+   "imprescindible": false,
+   "precio": 0,
+   "alternativa": "Tornillos autorroscantes para madera: en contrachapado entran sin agujero previo.",
+   "consejo": "",
+   "seguridad": "Sujeta la base con un sargento, no con la mano.",
+   "opciones": {
+    "barato": {
+     "producto": "Sin taladro: tornillos autorroscantes para madera",
+     "proveedor": "",
+     "precio": 0,
+     "por_que": "Ya vienen en los materiales y entran en el contrachapado sin agujero previo."
+    },
+    "equilibrado": {
+     "producto": "Broca para madera de 3 mm, para el taladro que tengas",
+     "proveedor": "Leroy Merlin",
+     "precio": 3,
+     "por_que": "Con agujero guía los tornillos entran rectos y la madera no se abre."
+    },
+    "calidad": {
+     "producto": "Taladro atornillador de batería de 12 V con brocas",
+     "proveedor": "Leroy Merlin",
+     "precio": 80,
+     "por_que": "Si no tienes taladro: lo usarás en muchos otros proyectos."
+    }
+   }
+  },
+  {
+   "nombre": "Ordenador y cable micro-USB de datos",
+   "uso": "Cargar el programa en el ESP32.",
+   "especificacion": "Cable micro-USB que pase datos (muchos solo cargan) y Arduino IDE 2 con el soporte de ESP32.",
+   "pasos": [
+    8
+   ],
+   "imprescindible": true,
+   "precio": 3,
+   "alternativa": "",
+   "consejo": "Si el ordenador no ve el ESP32, cambia de cable antes que nada: es el fallo más común.",
+   "seguridad": "",
+   "opciones": {
+    "barato": {
+     "producto": "Cable micro-USB de datos",
+     "proveedor": "AliExpress",
+     "precio": 1.5,
+     "por_que": "Que sea de datos, no solo de carga: si no, el ordenador no ve la placa."
+    },
+    "equilibrado": {
+     "producto": "Cable micro-USB de datos Ugreen, 1 m",
+     "proveedor": "Amazon",
+     "precio": 6,
+     "por_que": "Datos garantizados y conector firme."
+    },
+    "calidad": {
+     "producto": "Cable micro-USB trenzado Anker, 1 m",
+     "proveedor": "Amazon",
+     "precio": 10,
+     "por_que": "Trenzado y con los extremos reforzados: no se rompe."
+    }
+   }
+  }
+ ],
+ "materiales": [
+  {
+   "nombre": "Placa ESP32 DevKitC V4",
+   "referencia": "ESP32-WROOM-32",
+   "grupo": "Electrónica",
+   "cantidad": "1",
+   "para_que": "El cerebro: lee el sensor y regula la luz.",
+   "especificacion": "ESP32-DevKitC V4 con módulo WROOM-32 y USB micro. La de 38 pines es la del 3D; la de 30 también vale, pero cambian los pines.",
+   "pasos": [
+    2,
+    8
+   ],
+   "precio": 9.9,
+   "alternativa": "ESP32-C3 SuperMini, unos 3 €, si la quieres más pequeña (cambia el número de los pines).",
+   "ofertas": [
+    {
+     "proveedor": "BricoGeek",
+     "precio": 9.9,
+     "plazo": "1-3 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "Amazon",
+     "precio": 8.49,
+     "plazo": "1-2 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 4.2,
+     "plazo": "1-3 semanas",
+     "nota": ""
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "ESP32 DevKitC V4 compatible, 38 pines",
+     "proveedor": "AliExpress",
+     "precio": 4.2,
+     "por_que": "Funciona igual. Alguna sale con los pines torcidos."
+    },
+    "equilibrado": {
+     "producto": "AZ-Delivery ESP32 DevKitC V4",
+     "proveedor": "Amazon",
+     "precio": 8.49,
+     "por_que": "Marca con buen soporte y llega en un par de días."
+    },
+    "calidad": {
+     "producto": "Espressif ESP32-DevKitC-32E original",
+     "proveedor": "Mouser",
+     "precio": 10.6,
+     "por_que": "La placa oficial del fabricante del chip, con el módulo WROOM-32E. Mismos pines."
+    }
+   }
+  },
+  {
+   "nombre": "Sensor de movimiento PIR",
+   "referencia": "HC-SR501",
+   "grupo": "Electrónica",
+   "cantidad": "1",
+   "para_que": "Nota el calor de una persona que se mueve.",
+   "especificacion": "HC-SR501 con dos potenciómetros y salida de 3,3 V. Alcance de hasta 7 m y ángulo de 110°.",
+   "pasos": [
+    2
+   ],
+   "precio": 2.95,
+   "alternativa": "AM312, más pequeño y sin ajustes, por 1 €.",
+   "ofertas": [
+    {
+     "proveedor": "BricoGeek",
+     "precio": 2.95,
+     "plazo": "1-3 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "Amazon",
+     "precio": 7.99,
+     "plazo": "1-2 días",
+     "nota": "pack de 3"
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 0.9,
+     "plazo": "1-3 semanas",
+     "nota": ""
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "HC-SR501",
+     "proveedor": "AliExpress",
+     "precio": 0.9,
+     "por_que": "El de siempre: funciona bien si ajustas sus dos potenciómetros."
+    },
+    "equilibrado": {
+     "producto": "HC-SR501",
+     "proveedor": "BricoGeek",
+     "precio": 2.95,
+     "por_que": "El mismo sensor, revisado y en casa en 1-3 días."
+    },
+    "calidad": {
+     "producto": "Adafruit PIR (ref. 189)",
+     "proveedor": "Mouser",
+     "precio": 11.5,
+     "por_que": "Mejor fabricado y con documentación. Mismos tres pines: VCC, OUT y GND."
+    }
+   }
+  },
+  {
+   "nombre": "MOSFET de nivel lógico",
+   "referencia": "IRLZ44N",
+   "grupo": "Electrónica",
+   "cantidad": "1",
+   "para_que": "El interruptor que deja pasar la corriente a la tira cuando el ESP32 se lo dice.",
+   "especificacion": "MOSFET canal N, encapsulado TO-220, de nivel lógico («logic level»): se abre del todo con 3,3 V. Fíjate en la L: IRLZ44N.",
+   "pasos": [
+    4
+   ],
+   "precio": 1.4,
+   "alternativa": "IRL540N (igual de grande) o AO3400 (diminuto, necesita adaptador).",
+   "ofertas": [
+    {
+     "proveedor": "Electrónica Embajadores",
+     "precio": 1.4,
+     "plazo": "En tienda o 2-4 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "BricoGeek",
+     "precio": 1.95,
+     "plazo": "1-3 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 3.5,
+     "plazo": "1-3 semanas",
+     "nota": "lote de 10"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "IRLZ44N",
+     "proveedor": "Electrónica Embajadores",
+     "precio": 1.4,
+     "por_que": "Barato y lo tienes en el momento si vas a la tienda."
+    },
+    "equilibrado": {
+     "producto": "IRLZ44N",
+     "proveedor": "BricoGeek",
+     "precio": 1.95,
+     "por_que": "Del mismo pedido que el resto de la electrónica."
+    },
+    "calidad": {
+     "producto": "Infineon IRLZ44NPBF original",
+     "proveedor": "Mouser",
+     "precio": 1.9,
+     "por_que": "Del fabricante, sin riesgo de copias que no abren bien con 3,3 V."
+    }
+   }
+  },
+  {
+   "nombre": "Resistencias de 220 Ω y 10 kΩ",
+   "referencia": "1/4 W, 5 %",
+   "grupo": "Electrónica",
+   "cantidad": "1 de cada",
+   "para_que": "La de 220 Ω protege el pin del ESP32; la de 10 kΩ deja la luz apagada al arrancar.",
+   "especificacion": "De carbón, 1/4 W. Colores: 220 Ω rojo, rojo, marrón; 10 kΩ marrón, negro, naranja.",
+   "pasos": [
+    4
+   ],
+   "precio": 0.1,
+   "alternativa": "Un surtido de 600 resistencias te sirve para muchos proyectos.",
+   "ofertas": [
+    {
+     "proveedor": "Electrónica Embajadores",
+     "precio": 0.1,
+     "plazo": "En tienda o 2-4 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "BricoGeek",
+     "precio": 0.4,
+     "plazo": "1-3 días",
+     "nota": "bolsa de 10 de cada"
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 2.5,
+     "plazo": "1-3 semanas",
+     "nota": "surtido de 600"
+    },
+    {
+     "proveedor": "Amazon",
+     "precio": 7.99,
+     "plazo": "1-2 días",
+     "nota": "surtido de 600"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Carbono al 5 %",
+     "proveedor": "Electrónica Embajadores",
+     "precio": 0.1,
+     "por_que": "Para esto sobra."
+    },
+    "equilibrado": {
+     "producto": "Carbono al 5 %",
+     "proveedor": "BricoGeek",
+     "precio": 0.4,
+     "por_que": "Del mismo pedido que el resto."
+    },
+    "calidad": {
+     "producto": "Película metálica al 1 % (Yageo MFR)",
+     "proveedor": "Mouser",
+     "precio": 0.3,
+     "por_que": "Más precisas y estables con el calor."
+    }
+   }
+  },
+  {
+   "nombre": "Protoboard de 830 puntos",
+   "referencia": "165 × 55 mm",
+   "grupo": "Electrónica",
+   "cantidad": "1",
+   "para_que": "Conecta los componentes sin soldar.",
+   "especificacion": "Protoboard de 830 puntos con raíles a los dos lados y adhesivo detrás.",
+   "pasos": [
+    1
+   ],
+   "precio": 4.95,
+   "alternativa": "Dos de 400 puntos unidas, si el ESP32 no te deja huecos libres.",
+   "ofertas": [
+    {
+     "proveedor": "BricoGeek",
+     "precio": 4.95,
+     "plazo": "1-3 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "Amazon",
+     "precio": 9.99,
+     "plazo": "1-2 días",
+     "nota": "pack de 3"
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 1.8,
+     "plazo": "1-3 semanas",
+     "nota": ""
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Protoboard de 830 puntos",
+     "proveedor": "AliExpress",
+     "precio": 1.8,
+     "por_que": "Sirve, pero los contactos se aflojan con el uso."
+    },
+    "equilibrado": {
+     "producto": "Protoboard de 830 puntos",
+     "proveedor": "BricoGeek",
+     "precio": 4.95,
+     "por_que": "Contactos firmes y base adhesiva."
+    },
+    "calidad": {
+     "producto": "BusBoard BB830",
+     "proveedor": "Mouser",
+     "precio": 10.9,
+     "por_que": "Contactos de bronce fosforoso para 50.000 inserciones: los componentes no bailan."
+    }
+   }
+  },
+  {
+   "nombre": "Cables con conectores (dupont)",
+   "referencia": "Macho-macho, 10 y 20 cm",
+   "grupo": "Electrónica",
+   "cantidad": "Kit de 40",
+   "para_que": "Unen el ESP32, el sensor y el MOSFET en la protoboard.",
+   "especificacion": "Cables dupont macho-macho de 10 y 20 cm, mejor de varios colores.",
+   "pasos": [
+    3,
+    4,
+    5
+   ],
+   "precio": 3.5,
+   "alternativa": "Cable rígido de protoboard cortado a medida: queda más ordenado.",
+   "ofertas": [
+    {
+     "proveedor": "BricoGeek",
+     "precio": 3.5,
+     "plazo": "1-3 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "Amazon",
+     "precio": 6.99,
+     "plazo": "1-2 días",
+     "nota": "kit de 120"
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 2,
+     "plazo": "1-3 semanas",
+     "nota": "kit de 120"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Kit de 40 cables dupont",
+     "proveedor": "AliExpress",
+     "precio": 2,
+     "por_que": "Cumplen; algún conector sale flojo."
+    },
+    "equilibrado": {
+     "producto": "Kit de 40 cables dupont",
+     "proveedor": "BricoGeek",
+     "precio": 3.5,
+     "por_que": "Conectores que encajan bien."
+    },
+    "calidad": {
+     "producto": "Cables dupont de silicona, macho-macho",
+     "proveedor": "Amazon",
+     "precio": 8,
+     "por_que": "Flexibles, no se agrietan y quedan donde los dejas."
+    }
+   }
+  },
+  {
+   "nombre": "Tira LED de 5 V blanco cálido",
+   "referencia": "60 LED/m, 2835, 3000 K",
+   "grupo": "Luz y corriente",
+   "cantidad": "20 cm (de 1 m)",
+   "para_que": "Es la luz de la lámpara.",
+   "especificacion": "Tira de 5 V, 60 LED por metro, blanco cálido (3000 K), sin control individual y de 10 mm de ancho. Se corta por las marcas, cada 3 LED.",
+   "pasos": [
+    6
+   ],
+   "precio": 6.99,
+   "alternativa": "Tira de 12 V: da más luz, pero necesita otra fuente.",
+   "ofertas": [
+    {
+     "proveedor": "Amazon",
+     "precio": 6.99,
+     "plazo": "1-2 días",
+     "nota": "1 m"
+    },
+    {
+     "proveedor": "BricoGeek",
+     "precio": 9.5,
+     "plazo": "1-3 días",
+     "nota": "1 m"
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 2.1,
+     "plazo": "1-3 semanas",
+     "nota": "1 m"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Tira LED 2835 de 5 V, 1 m",
+     "proveedor": "AliExpress",
+     "precio": 2.1,
+     "por_que": "Da buena luz; el blanco puede salir algo verdoso."
+    },
+    "equilibrado": {
+     "producto": "Tira LED 2835 de 5 V blanco cálido, 1 m",
+     "proveedor": "Amazon",
+     "precio": 6.99,
+     "por_que": "Blanco cálido uniforme y adhesivo que pega bien."
+    },
+    "calidad": {
+     "producto": "Tira COB de 5 V, CRI 90+, 2700 K (BTF-Lighting)",
+     "proveedor": "Amazon",
+     "precio": 13,
+     "por_que": "Luz continua sin puntitos y colores naturales: parece una lámpara de tienda."
+    }
+   }
+  },
+  {
+   "nombre": "Perfil de aluminio con difusor",
+   "referencia": "En U, 17 × 8 mm",
+   "grupo": "Luz y corriente",
+   "cantidad": "20 cm (de 1 m)",
+   "para_que": "Disipa el calor de los LED y reparte la luz para que no deslumbre.",
+   "especificacion": "Perfil en U para tiras de hasta 12 mm, con difusor opal y tapas.",
+   "pasos": [
+    6
+   ],
+   "precio": 6.5,
+   "alternativa": "Un listón de madera con la tira pegada: más barato, pero deslumbra.",
+   "ofertas": [
+    {
+     "proveedor": "Amazon",
+     "precio": 6.5,
+     "plazo": "1-2 días",
+     "nota": "2 m"
+    },
+    {
+     "proveedor": "Leroy Merlin",
+     "precio": 9.95,
+     "plazo": "En tienda",
+     "nota": "1 m"
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 3.8,
+     "plazo": "1-3 semanas",
+     "nota": "1 m"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Perfil de aluminio con difusor, 1 m",
+     "proveedor": "AliExpress",
+     "precio": 3.8,
+     "por_que": "Cumple; el difusor es algo fino."
+    },
+    "equilibrado": {
+     "producto": "Perfil de aluminio con difusor opal, 1 m",
+     "proveedor": "Amazon",
+     "precio": 6.5,
+     "por_que": "Difusor opal: la tira no deslumbra."
+    },
+    "calidad": {
+     "producto": "Perfil de aluminio con difusor opal y tapas",
+     "proveedor": "Leroy Merlin",
+     "precio": 9.95,
+     "por_que": "Lo ves en la tienda antes de comprarlo y trae tapas y clips."
+    }
+   }
+  },
+  {
+   "nombre": "Cargador USB-C de 5 V y 3 A",
+   "referencia": "15 W o más",
+   "grupo": "Luz y corriente",
+   "cantidad": "1",
+   "para_que": "Da la energía a todo el circuito.",
+   "especificacion": "Cargador USB-C que dé 5 V y 3 A (15 W) o más. Los de móvil de 20 W valen.",
+   "pasos": [
+    3
+   ],
+   "precio": 9.99,
+   "alternativa": "El cargador de tu móvil, si pone 5 V ⎓ 3 A.",
+   "ofertas": [
+    {
+     "proveedor": "Amazon",
+     "precio": 9.99,
+     "plazo": "1-2 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 4.5,
+     "plazo": "1-3 semanas",
+     "nota": ""
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Cargador USB-C de 5 V 3 A",
+     "proveedor": "AliExpress",
+     "precio": 4.5,
+     "por_que": "Funciona; revisa que ponga 5 V ⎓ 3 A."
+    },
+    "equilibrado": {
+     "producto": "Cargador USB-C de 5 V 3 A de marca",
+     "proveedor": "Amazon",
+     "precio": 9.99,
+     "por_que": "Certificado CE y protegido contra cortocircuitos."
+    },
+    "calidad": {
+     "producto": "Fuente oficial Raspberry Pi de 15 W (5,1 V 3 A)",
+     "proveedor": "PcComponentes",
+     "precio": 14.77,
+     "por_que": "Tensión muy estable y lleva el cable USB-C fijo: no necesitas otro."
+    }
+   }
+  },
+  {
+   "nombre": "Cable USB-C a USB-C",
+   "referencia": "1 m, 3 A",
+   "grupo": "Luz y corriente",
+   "cantidad": "1",
+   "para_que": "Lleva la corriente del cargador al módulo de entrada.",
+   "especificacion": "Cable USB-C a USB-C de 1 m que aguante 3 A.",
+   "pasos": [
+    3
+   ],
+   "precio": 5.99,
+   "alternativa": "",
+   "ofertas": [
+    {
+     "proveedor": "Amazon",
+     "precio": 5.99,
+     "plazo": "1-2 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 1.9,
+     "plazo": "1-3 semanas",
+     "nota": ""
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Cable USB-C a USB-C",
+     "proveedor": "AliExpress",
+     "precio": 1.9,
+     "por_que": "Para 3 A cualquiera vale."
+    },
+    "equilibrado": {
+     "producto": "Cable USB-C a USB-C de 1 m",
+     "proveedor": "Amazon",
+     "precio": 5.99,
+     "por_que": "Conectores firmes."
+    },
+    "calidad": {
+     "producto": "No hace falta",
+     "proveedor": "",
+     "precio": 0,
+     "por_que": "La fuente oficial de Raspberry Pi ya trae el cable."
+    }
+   }
+  },
+  {
+   "nombre": "Módulo de entrada USB-C con bornes",
+   "referencia": "5 V, 2 bornes de tornillo",
+   "grupo": "Luz y corriente",
+   "cantidad": "1",
+   "para_que": "Recibe los 5 V del cargador y los reparte con cables gruesos.",
+   "especificacion": "Módulo USB-C hembra a bornes de tornillo, con resistencias de 5,1 kΩ en CC: sin ellas, los cargadores USB-C no dan corriente.",
+   "pasos": [
+    3
+   ],
+   "precio": 2.5,
+   "alternativa": "Un cable USB viejo pelado: más barato, pero menos seguro.",
+   "ofertas": [
+    {
+     "proveedor": "BricoGeek",
+     "precio": 2.5,
+     "plazo": "1-3 días",
+     "nota": ""
+    },
+    {
+     "proveedor": "Amazon",
+     "precio": 7.99,
+     "plazo": "1-2 días",
+     "nota": "pack de 5"
+    },
+    {
+     "proveedor": "AliExpress",
+     "precio": 1.2,
+     "plazo": "1-3 semanas",
+     "nota": "pack de 5"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Módulo USB-C con bornes",
+     "proveedor": "AliExpress",
+     "precio": 1.2,
+     "por_que": "Comprueba que lleve las dos resistencias de 5,1 kΩ o el cargador no dará corriente."
+    },
+    "equilibrado": {
+     "producto": "Módulo USB-C con bornes",
+     "proveedor": "BricoGeek",
+     "precio": 2.5,
+     "por_que": "Ya lleva las resistencias de 5,1 kΩ."
+    },
+    "calidad": {
+     "producto": "Adafruit USB-C (ref. 4090) con borne de tornillo",
+     "proveedor": "Mouser",
+     "precio": 4.5,
+     "por_que": "Placa de marca con las resistencias correctas; sueldas un borne de dos tornillos."
+    }
+   }
+  },
+  {
+   "nombre": "Cable de 0,5 mm² rojo y negro",
+   "referencia": "20 AWG, flexible",
+   "grupo": "Luz y corriente",
+   "cantidad": "1 m de cada",
+   "para_que": "Lleva la corriente a la tira: aguanta los 1,2 A sin calentarse.",
+   "especificacion": "Cable flexible de cobre de 0,5 mm² (20 AWG), mejor con funda de silicona.",
+   "pasos": [
+    7
+   ],
+   "precio": 1.2,
+   "alternativa": "",
+   "ofertas": [
+    {
+     "proveedor": "Electrónica Embajadores",
+     "precio": 1.2,
+     "plazo": "En tienda o 2-4 días",
+     "nota": "2 m"
+    },
+    {
+     "proveedor": "Leroy Merlin",
+     "precio": 1.95,
+     "plazo": "En tienda",
+     "nota": "rollo de 5 m"
+    },
+    {
+     "proveedor": "Amazon",
+     "precio": 8.99,
+     "plazo": "1-2 días",
+     "nota": "2 rollos de 10 m"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Cable de 0,5 mm² rojo y negro",
+     "proveedor": "Electrónica Embajadores",
+     "precio": 1.2,
+     "por_que": "Lo cortan a la medida."
+    },
+    "equilibrado": {
+     "producto": "Cable de 0,5 mm² rojo y negro",
+     "proveedor": "Leroy Merlin",
+     "precio": 1.95,
+     "por_que": "En cualquier Leroy Merlin."
+    },
+    "calidad": {
+     "producto": "Cable de silicona de 20 AWG rojo y negro",
+     "proveedor": "Amazon",
+     "precio": 7,
+     "por_que": "Muy flexible y aguanta el soldador sin derretirse."
+    }
+   }
+  },
+  {
+   "nombre": "Base de contrachapado",
+   "referencia": "24 × 16 cm, 18 mm",
+   "grupo": "Estructura",
+   "cantidad": "1",
+   "para_que": "Sujeta todo.",
+   "especificacion": "Tablero contrachapado de 18 mm cortado a 24 × 16 cm.",
+   "pasos": [
+    1
+   ],
+   "precio": 3.5,
+   "alternativa": "Cualquier tabla gruesa que tengas por casa.",
+   "ofertas": [
+    {
+     "proveedor": "Leroy Merlin",
+     "precio": 3.5,
+     "plazo": "En tienda",
+     "nota": "te lo cortan a medida"
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Una tabla que tengas por casa",
+     "proveedor": "",
+     "precio": 0,
+     "por_que": "Cualquier tabla gruesa y plana vale."
+    },
+    "equilibrado": {
+     "producto": "Tablero de contrachapado de 18 mm, cortado a medida",
+     "proveedor": "Leroy Merlin",
+     "precio": 3.5,
+     "por_que": "Te lo cortan en la tienda."
+    },
+    "calidad": {
+     "producto": "Tablero de roble macizo de 18 mm, cortado a medida",
+     "proveedor": "Leroy Merlin",
+     "precio": 12,
+     "por_que": "Madera noble: con un poco de aceite queda de mueble."
+    }
+   }
+  },
+  {
+   "nombre": "Tubo de aluminio, bridas y tornillos",
+   "referencia": "Tubo de 10 mm",
+   "grupo": "Estructura",
+   "cantidad": "1 m de tubo, 2 bridas, 8 tornillos",
+   "para_que": "Los postes que sujetan la lámpara.",
+   "especificacion": "Tubo redondo de aluminio de 10 mm (se corta en 2 trozos de 16 cm), 2 bridas para tubo de 10 mm, 2 escuadras pequeñas y tornillos de 3 × 12 mm.",
+   "pasos": [
+    6
+   ],
+   "precio": 7.5,
+   "alternativa": "Varilla roscada de 8 mm con tuercas: más fácil de fijar.",
+   "ofertas": [
+    {
+     "proveedor": "Leroy Merlin",
+     "precio": 7.5,
+     "plazo": "En tienda",
+     "nota": ""
+    }
+   ],
+   "opciones": {
+    "barato": {
+     "producto": "Varilla roscada M8 con tuercas y tornillos",
+     "proveedor": "Leroy Merlin",
+     "precio": 4,
+     "por_que": "Más fácil de fijar, aunque se ve más tosca."
+    },
+    "equilibrado": {
+     "producto": "Tubo de aluminio, bridas y tornillos",
+     "proveedor": "Leroy Merlin",
+     "precio": 7.5,
+     "por_que": "Queda limpio y ligero."
+    },
+    "calidad": {
+     "producto": "Tubo de aluminio anodizado negro con bridas de acero inoxidable",
+     "proveedor": "Leroy Merlin",
+     "precio": 10,
+     "por_que": "Acabado de lámpara comprada."
+    }
+   }
+  }
+ ],
+ "proveedores": [
+  {
+   "nombre": "BricoGeek",
+   "enfoque": "equilibrio",
+   "que_comprar": "Toda la electrónica de la protoboard",
+   "por_que": "Tienda española para makers: todo lo de la protoboard en un solo pedido.",
+   "contras": "Algo más caro que AliExpress.",
+   "plazo": "1-3 días",
+   "envio": "Barato en pedidos grandes",
+   "url": "https://tienda.bricogeek.com"
+  },
+  {
+   "nombre": "Electrónica Embajadores",
+   "enfoque": "calidad",
+   "que_comprar": "MOSFET, resistencias y cable",
+   "por_que": "Componentes de marca y te asesoran en la tienda.",
+   "contras": "La web es menos cómoda.",
+   "plazo": "En tienda al momento; online 2-4 días",
+   "envio": "Según pedido",
+   "url": "https://www.electronicaembajadores.com"
+  },
+  {
+   "nombre": "Amazon",
+   "enfoque": "equilibrio",
+   "que_comprar": "Cargador, cable USB-C, tira LED y perfil",
+   "por_que": "Llega rápido y es fácil devolverlo.",
+   "contras": "Muchas cosas vienen en packs: pagas piezas que no usas.",
+   "plazo": "1-2 días",
+   "envio": "Gratis con Prime o en pedidos grandes",
+   "url": "https://www.amazon.es"
+  },
+  {
+   "nombre": "AliExpress",
+   "enfoque": "precio",
+   "que_comprar": "Todo, si no tienes prisa",
+   "por_que": "Lo más barato, sobre todo en packs.",
+   "contras": "Tarda y alguna pieza puede llegar mal: pide alguna de repuesto.",
+   "plazo": "1-3 semanas",
+   "envio": "Normalmente gratis",
+   "url": "https://es.aliexpress.com"
+  },
+  {
+   "nombre": "Leroy Merlin",
+   "enfoque": "equilibrio",
+   "que_comprar": "Madera, tubo, bridas y tornillos",
+   "por_que": "Te cortan el tablero a medida y lo tienes el mismo día.",
+   "contras": "No tiene la electrónica de este proyecto.",
+   "plazo": "En tienda al momento",
+   "envio": "Recogida gratis en tienda",
+   "url": "https://www.leroymerlin.es"
+  },
+  {
+   "nombre": "Mouser",
+   "enfoque": "calidad",
+   "que_comprar": "Componentes originales de marca",
+   "por_que": "Distribuidor oficial de los fabricantes: piezas originales, nada de copias.",
+   "contras": "El envío es gratis a partir de 50 €; por debajo cuesta unos 20 €.",
+   "plazo": "2-4 días",
+   "envio": "Gratis desde 50 €",
+   "url": "https://www.mouser.es"
+  },
+  {
+   "nombre": "PcComponentes",
+   "enfoque": "equilibrio",
+   "que_comprar": "Multímetro y fuente de alimentación",
+   "por_que": "Tienda española con envío rápido y devoluciones fáciles.",
+   "contras": "Poca electrónica suelta.",
+   "plazo": "1-2 días",
+   "envio": "Gratis en muchos productos",
+   "url": "https://www.pccomponentes.com"
+  },
+  {
+   "nombre": "Botland",
+   "enfoque": "calidad",
+   "que_comprar": "Soldador Pinecil V2",
+   "por_que": "Tienda europea de electrónica con mucho surtido de marca.",
+   "contras": "Llega desde Polonia.",
+   "plazo": "3-5 días",
+   "envio": "Según el peso",
+   "url": "https://botland.store"
+  },
+  {
+   "nombre": "RS Components",
+   "enfoque": "calidad",
+   "que_comprar": "Herramientas profesionales",
+   "por_que": "Distribuidor profesional: herramienta original y con garantía.",
+   "contras": "Precios de profesional.",
+   "plazo": "1-3 días",
+   "envio": "Gratis desde 95 €",
+   "url": "https://es.rs-online.com"
+  }
+ ],
+ "presupuesto": {
+  "escenarios": [
+   {
+    "nivel": "barato",
+    "desglose": [],
+    "notas": "Lo más barato: casi todo llega de AliExpress en 1-3 semanas y alguna pieza puede venir floja. Ten paciencia y comprueba cada pieza al llegar."
+   },
+   {
+    "nivel": "equilibrado",
+    "desglose": [],
+    "notas": "Todo en casa en 2-3 días, con piezas fiables y fáciles de devolver."
+   },
+   {
+    "nivel": "calidad",
+    "desglose": [],
+    "notas": "Piezas originales de marca y luz de alto CRI. En Mouser el envío es gratis desde 50 €: si no llegas, suma unos 20 € o pide esas piezas en BricoGeek."
+   }
+  ]
+ },
+ "pasos": [
+  {
+   "titulo": "Prepara la base y coloca la protoboard",
+   "detalle": "Lija la base de madera y pega la protoboard con su adhesivo trasero, a 3 cm del borde delantero.",
+   "tiempo": "15 min",
+   "herramientas": [],
+   "consejos": [
+    "Deja sitio detrás para los postes de la lámpara."
+   ],
+   "errores": [],
+   "comprobacion": "La protoboard no se mueve al empujarla."
+  },
+  {
+   "titulo": "Monta el ESP32 y el sensor PIR",
+   "detalle": "Pincha el ESP32 a la izquierda de la protoboard, una fila de pines a cada lado del canal central. Coloca el sensor PIR a la derecha.",
+   "tiempo": "15 min",
+   "herramientas": [],
+   "consejos": [
+    "El DevKitC es ancho: solo deja libre la fila exterior de un lado. Pon hacia ese lado los pines de GPIO 25, GPIO 27, GND y 5V."
+   ],
+   "errores": [
+    "Poner las dos filas de pines del ESP32 en la misma mitad: quedan en cortocircuito."
+   ],
+   "comprobacion": "Cada fila de pines está en una mitad distinta de la protoboard."
+  },
+  {
+   "titulo": "Conecta la alimentación de 5 V",
+   "detalle": "Atornilla el módulo USB-C a la base y conéctale el cargador con el cable USB-C. Lleva sus bornes **+** y **−** a los raíles rojo y azul, y une el pin **5V** del ESP32 al raíl rojo y **GND** al azul.",
+   "tiempo": "10 min",
+   "herramientas": [
+    "Multímetro"
+   ],
+   "consejos": [],
+   "errores": [],
+   "comprobacion": "Entre los raíles mides 5 V."
+  },
+  {
+   "titulo": "Monta el MOSFET y la resistencia",
+   "detalle": "Pincha el IRLZ44N con la cara metálica hacia atrás: puerta, drenador y fuente de izquierda a derecha. Pon 220 Ω entre GPIO 25 y la puerta, y 10 kΩ entre la puerta y la fuente.",
+   "tiempo": "15 min",
+   "herramientas": [],
+   "consejos": [
+    "La de 10 kΩ mantiene la luz apagada mientras arranca el ESP32."
+   ],
+   "errores": [],
+   "comprobacion": "La fuente del MOSFET va al raíl de masa."
+  },
+  {
+   "titulo": "Cablea las señales",
+   "detalle": "Une la salida **OUT** del PIR al **GPIO 27** del ESP32 y alimenta el PIR desde los raíles de 5 V y GND.",
+   "tiempo": "10 min",
+   "herramientas": [],
+   "consejos": [],
+   "errores": [],
+   "comprobacion": "Con el multímetro, OUT marca 3,3 V al mover la mano."
+  },
+  {
+   "titulo": "Monta el perfil con la tira LED",
+   "detalle": "Pega la tira dentro del perfil de aluminio, pon el difusor y atornilla el perfil a los dos postes.",
+   "tiempo": "30 min",
+   "herramientas": [],
+   "consejos": [
+    "El aluminio disipa el calor de los LED."
+   ],
+   "errores": [],
+   "comprobacion": "El difusor encaja en todo el largo."
+  },
+  {
+   "titulo": "Lleva los 5 V y la masa a la tira",
+   "detalle": "Suelda cable de 0,5 mm² a las almohadillas de la tira y sácalo por el tapón del perfil. Lleva el **+** al borne + del módulo USB-C (directo, sin pasar por la protoboard) y el **−** al drenador del MOSFET.",
+   "tiempo": "30 min",
+   "herramientas": [
+    "Soldador de 40-60 W y estaño",
+    "Pelacables"
+   ],
+   "consejos": [
+    "Baja los dos cables pegados al poste izquierdo con un par de bridas."
+   ],
+   "errores": [
+    "Llevar la corriente de la tira por las pistas de la protoboard: se calientan."
+   ],
+   "comprobacion": "No hay continuidad entre + y − de la tira."
+  },
+  {
+   "titulo": "Carga el programa y prueba",
+   "detalle": "En Arduino IDE instala el soporte de ESP32 y carga un programa que, al detectar movimiento, encienda la tira con `analogWrite(25, 255)` y la apague poco a poco tras 30 s sin movimiento.",
+   "tiempo": "40 min",
+   "herramientas": [
+    "Ordenador con Arduino IDE"
+   ],
+   "consejos": [],
+   "errores": [],
+   "comprobacion": "Al pasar la mano se enciende; tras 30 s quieto se apaga suavemente."
+  }
+ ],
+ "inconvenientes": [
+  {
+   "problema": "Se enciende sola",
+   "probabilidad": "media",
+   "prevencion": "Baja la sensibilidad del PIR y apártalo de corrientes de aire",
+   "solucion": "Gira el potenciómetro de sensibilidad hacia la izquierda"
+  }
+ ],
+ "seguridad": [
+  "Todo funciona a 5 V, no hay riesgo de descarga. No conectes nunca nada directamente a la red de 230 V."
+ ],
+ "mantenimiento": [
+  "Limpia el difusor con un paño seco."
+ ],
+ "modelo3d": {
+  "piezas": [
+   {
+    "id": "base",
+    "nombre": "Base de contrachapado",
+    "forma": "caja",
+    "medidas": [
+     24,
+     1.8,
+     16
+    ],
+    "pos": [
+     0,
+     0.9,
+     0
+    ],
+    "color": "#c9935a",
+    "material": "madera",
+    "paso": 1
+   },
+   {
+    "id": "protoboard",
+    "nombre": "Protoboard de 830 puntos",
+    "forma": "caja",
+    "modelo": "protoboard_830",
+    "medidas": [
+     16.5,
+     0.85,
+     5.5
+    ],
+    "pos": [
+     1,
+     1.8,
+     3
+    ],
+    "color": "#efefe9",
+    "material": "plastico",
+    "paso": 1
+   },
+   {
+    "id": "esp32",
+    "nombre": "ESP32 DevKitC",
+    "forma": "caja",
+    "modelo": "esp32_devkitc",
+    "medidas": [
+     5.5,
+     1.3,
+     2.8
+    ],
+    "anclar": [
+     "5V",
+     "protoboard:b6"
+    ],
+    "color": "#1c1c1c",
+    "material": "electronica",
+    "paso": 2
+   },
+   {
+    "id": "pir",
+    "nombre": "Sensor PIR HC-SR501",
+    "forma": "caja",
+    "modelo": "pir_hcsr501",
+    "medidas": [
+     3.2,
+     2.6,
+     2.4
+    ],
+    "rot": [
+     0,
+     180,
+     0
+    ],
+    "anclar": [
+     "OUT",
+     "protoboard:c49"
+    ],
+    "color": "#1f7a45",
+    "material": "electronica",
+    "paso": 2
+   },
+   {
+    "id": "fuente",
+    "nombre": "Cargador USB-C 5 V 3 A",
+    "forma": "caja",
+    "modelo": "cargador_usb_c",
+    "medidas": [
+     5.5,
+     2.8,
+     4
+    ],
+    "pos": [
+     -27,
+     0,
+     5
+    ],
+    "rot": [
+     0,
+     14,
+     0
+    ],
+    "color": "#f2f2f2",
+    "material": "plastico",
+    "paso": 3
+   },
+   {
+    "id": "modulo_usb",
+    "nombre": "Módulo de entrada USB-C",
+    "forma": "caja",
+    "modelo": "usb_c_bornes",
+    "medidas": [
+     2.7,
+     1.5,
+     1.8
+    ],
+    "pos": [
+     -10,
+     1.8,
+     3.2
+    ],
+    "color": "#121212",
+    "material": "electronica",
+    "paso": 3
+   },
+   {
+    "id": "cable_usb",
+    "nombre": "Cable USB-C",
+    "forma": "tubo",
+    "medidas": [
+     0.17
+    ],
+    "color": "#1b1b1b",
+    "material": "goma",
+    "paso": 3,
+    "ruta": [
+     "fuente:usb",
+     [
+      -19.4,
+      0.5,
+      4.0
+     ],
+     [
+      -17.4,
+      0.17,
+      4.7
+     ],
+     [
+      -15.7,
+      0.8,
+      3.6
+     ],
+     "modulo_usb:usb"
+    ],
+    "extremos": [
+     "usbc",
+     "usbc"
+    ]
+   },
+   {
+    "id": "puente_vbus",
+    "nombre": "Cable de 5 V a la protoboard",
+    "forma": "tubo",
+    "medidas": [
+     0.07
+    ],
+    "color": "#d62a1c",
+    "material": "goma",
+    "paso": 3,
+    "ruta": [
+     "modulo_usb:VBUS_2",
+     [
+      -7.45,
+      1.9,
+      2.5
+     ],
+     [
+      -7.45,
+      1.95,
+      1.3
+     ],
+     [
+      -7.4,
+      2.0,
+      0.716
+     ],
+     "protoboard:sup+2"
+    ],
+    "extremos": [
+     "borne",
+     "pata"
+    ]
+   },
+   {
+    "id": "puente_gnd_mod",
+    "nombre": "Cable de masa a la protoboard",
+    "forma": "tubo",
+    "medidas": [
+     0.07
+    ],
+    "color": "#1c1c1c",
+    "material": "goma",
+    "paso": 3,
+    "ruta": [
+     "modulo_usb:GND_2",
+     [
+      -7.68,
+      1.9,
+      3.0
+     ],
+     [
+      -7.68,
+      1.95,
+      1.5
+     ],
+     [
+      -7.6,
+      2.0,
+      0.97
+     ],
+     "protoboard:sup-2"
+    ],
+    "extremos": [
+     "borne",
+     "pata"
+    ]
+   },
+   {
+    "id": "puente_5v",
+    "nombre": "Puente 5V del ESP32",
+    "forma": "tubo",
+    "medidas": [
+     0.065
+    ],
+    "color": "#d62a1c",
+    "material": "goma",
+    "paso": 3,
+    "ruta": [
+     "protoboard:a6",
+     "protoboard:sup+1"
+    ],
+    "extremos": [
+     "pata",
+     "pata"
+    ]
+   },
+   {
+    "id": "puente_gnd_esp",
+    "nombre": "Puente GND del ESP32",
+    "forma": "tubo",
+    "medidas": [
+     0.065
+    ],
+    "color": "#1c1c1c",
+    "material": "goma",
+    "paso": 3,
+    "ruta": [
+     "protoboard:a11",
+     "protoboard:sup-6"
+    ],
+    "extremos": [
+     "pata",
+     "pata"
+    ]
+   },
+   {
+    "id": "mosfet",
+    "nombre": "MOSFET IRLZ44N",
+    "forma": "caja",
+    "modelo": "mosfet_to220",
+    "medidas": [
+     1,
+     2.9,
+     0.45
+    ],
+    "anclar": [
+     "G",
+     "protoboard:d38"
+    ],
+    "color": "#141414",
+    "material": "electronica",
+    "paso": 4
+   },
+   {
+    "id": "resistencia",
+    "nombre": "Resistencia de 220 Ω",
+    "forma": "cilindro",
+    "modelo": "resistencia_axial",
+    "medidas": [
+     0.13,
+     1.1
+    ],
+    "anclar": [
+     "1",
+     "protoboard:b34"
+    ],
+    "color": "#d8c59a",
+    "material": "plastico",
+    "paso": 4
+   },
+   {
+    "id": "resistencia_10k",
+    "nombre": "Resistencia de 10 kΩ",
+    "forma": "cilindro",
+    "modelo": "resistencia_vertical",
+    "medidas": [
+     0.13,
+     0.66
+    ],
+    "anclar": [
+     "1",
+     "protoboard:e38"
+    ],
+    "color": "#d8c59a",
+    "material": "plastico",
+    "paso": 4
+   },
+   {
+    "id": "j_pwm",
+    "nombre": "Cable del GPIO 25 a la resistencia",
+    "forma": "tubo",
+    "medidas": [
+     0.07
+    ],
+    "color": "#2f7de1",
+    "material": "goma",
+    "paso": 4,
+    "ruta": [
+     "protoboard:a16",
+     "protoboard:a34"
+    ],
+    "extremos": [
+     "dupont",
+     "dupont"
+    ]
+   },
+   {
+    "id": "puente_s",
+    "nombre": "Puente de la fuente del MOSFET a masa",
+    "forma": "tubo",
+    "medidas": [
+     0.065
+    ],
+    "color": "#1c1c1c",
+    "material": "goma",
+    "paso": 4,
+    "ruta": [
+     "protoboard:a40",
+     "protoboard:sup-33"
+    ],
+    "extremos": [
+     "pata",
+     "pata"
+    ]
+   },
+   {
+    "id": "j_out",
+    "nombre": "Cable de señal del sensor",
+    "forma": "tubo",
+    "medidas": [
+     0.07
+    ],
+    "color": "#ffc400",
+    "material": "goma",
+    "paso": 5,
+    "ruta": [
+     "protoboard:a49",
+     "protoboard:a14"
+    ],
+    "extremos": [
+     "dupont",
+     "dupont"
+    ]
+   },
+   {
+    "id": "puente_pir_vcc",
+    "nombre": "Puente 5 V del sensor",
+    "forma": "tubo",
+    "medidas": [
+     0.065
+    ],
+    "color": "#d62a1c",
+    "material": "goma",
+    "paso": 5,
+    "ruta": [
+     "protoboard:a50",
+     "protoboard:sup+43"
+    ],
+    "extremos": [
+     "pata",
+     "pata"
+    ]
+   },
+   {
+    "id": "puente_pir_gnd",
+    "nombre": "Puente GND del sensor",
+    "forma": "tubo",
+    "medidas": [
+     0.065
+    ],
+    "color": "#1c1c1c",
+    "material": "goma",
+    "paso": 5,
+    "ruta": [
+     "protoboard:a48",
+     "protoboard:sup-41"
+    ],
+    "extremos": [
+     "pata",
+     "pata"
+    ]
+   },
+   {
+    "id": "poste_izq",
+    "nombre": "Poste izquierdo",
+    "forma": "cilindro",
+    "medidas": [
+     0.5,
+     15.8
+    ],
+    "pos": [
+     -10.9,
+     9.7,
+     -6.2
+    ],
+    "color": "#c4c8cc",
+    "material": "metal",
+    "paso": 6
+   },
+   {
+    "id": "brida_izq",
+    "nombre": "Brida del poste izquierdo",
+    "forma": "cilindro",
+    "medidas": [
+     1.0,
+     0.25
+    ],
+    "pos": [
+     -10.9,
+     1.925,
+     -6.2
+    ],
+    "color": "#3a3d42",
+    "material": "metal",
+    "paso": 6
+   },
+   {
+    "id": "tapon_izq",
+    "nombre": "Tapón del poste izquierdo",
+    "forma": "cilindro",
+    "medidas": [
+     0.53,
+     0.3
+    ],
+    "pos": [
+     -10.9,
+     17.75,
+     -6.2
+    ],
+    "color": "#151515",
+    "material": "goma",
+    "paso": 6
+   },
+   {
+    "id": "soporte_izq",
+    "nombre": "Escuadra izquierdo",
+    "forma": "caja",
+    "medidas": [
+     2.0,
+     1.0,
+     0.9
+    ],
+    "pos": [
+     -10.5,
+     16.42,
+     -6.3
+    ],
+    "color": "#2b2e33",
+    "material": "metal",
+    "paso": 6
+   },
+   {
+    "id": "poste_der",
+    "nombre": "Poste derecho",
+    "forma": "cilindro",
+    "medidas": [
+     0.5,
+     15.8
+    ],
+    "pos": [
+     10.9,
+     9.7,
+     -6.2
+    ],
+    "color": "#c4c8cc",
+    "material": "metal",
+    "paso": 6
+   },
+   {
+    "id": "brida_der",
+    "nombre": "Brida del poste derecho",
+    "forma": "cilindro",
+    "medidas": [
+     1.0,
+     0.25
+    ],
+    "pos": [
+     10.9,
+     1.925,
+     -6.2
+    ],
+    "color": "#3a3d42",
+    "material": "metal",
+    "paso": 6
+   },
+   {
+    "id": "tapon_der",
+    "nombre": "Tapón del poste derecho",
+    "forma": "cilindro",
+    "medidas": [
+     0.53,
+     0.3
+    ],
+    "pos": [
+     10.9,
+     17.75,
+     -6.2
+    ],
+    "color": "#151515",
+    "material": "goma",
+    "paso": 6
+   },
+   {
+    "id": "soporte_der",
+    "nombre": "Escuadra derecho",
+    "forma": "caja",
+    "medidas": [
+     2.0,
+     1.0,
+     0.9
+    ],
+    "pos": [
+     10.5,
+     16.42,
+     -6.3
+    ],
+    "color": "#2b2e33",
+    "material": "metal",
+    "paso": 6
+   },
+   {
+    "id": "perfil",
+    "nombre": "Perfil de aluminio con difusor",
+    "forma": "caja",
+    "modelo": "perfil_led_aluminio",
+    "medidas": [
+     20.3,
+     0.84,
+     1.8
+    ],
+    "pos": [
+     0,
+     16.0,
+     -5
+    ],
+    "color": "#c9ccd0",
+    "material": "metal",
+    "paso": 6
+   },
+   {
+    "id": "tira",
+    "nombre": "Tira LED de 60 LED/m",
+    "forma": "caja",
+    "modelo": "tira_led_5v",
+    "medidas": [
+     19.4,
+     0.2,
+     1.0
+    ],
+    "pos": [
+     0,
+     16.68,
+     -5
+    ],
+    "rot": [
+     180,
+     0,
+     0
+    ],
+    "color": "#ffe7a8",
+    "material": "electronica",
+    "paso": 6
+   },
+   {
+    "id": "cable_tira_pos",
+    "nombre": "Cable de 5 V a la tira",
+    "forma": "tubo",
+    "medidas": [
+     0.08
+    ],
+    "color": "#d62a1c",
+    "material": "goma",
+    "paso": 7,
+    "ruta": [
+     "modulo_usb:VBUS",
+     [
+      -7.95,
+      1.95,
+      2.2
+     ],
+     [
+      -8.4,
+      1.95,
+      -0.4
+     ],
+     [
+      -10.82,
+      1.95,
+      -5.45
+     ],
+     [
+      -10.82,
+      6,
+      -5.56
+     ],
+     [
+      -10.82,
+      15.2,
+      -5.56
+     ],
+     [
+      -10.75,
+      16.1,
+      -5.2
+     ],
+     [
+      -10.45,
+      16.36,
+      -4.93
+     ],
+     [
+      -10.05,
+      16.38,
+      -4.92
+     ],
+     "tira:+"
+    ],
+    "extremos": [
+     "borne",
+     "soldadura"
+    ]
+   },
+   {
+    "id": "cable_tira_neg",
+    "nombre": "Cable de masa de la tira",
+    "forma": "tubo",
+    "medidas": [
+     0.08
+    ],
+    "color": "#1c1c1c",
+    "material": "goma",
+    "paso": 7,
+    "ruta": [
+     "tira:-",
+     [
+      -10.05,
+      16.38,
+      -5.08
+     ],
+     [
+      -10.45,
+      16.36,
+      -5.07
+     ],
+     [
+      -10.8,
+      16.1,
+      -5.3
+     ],
+     [
+      -10.98,
+      15.2,
+      -5.56
+     ],
+     [
+      -10.98,
+      6,
+      -5.56
+     ],
+     [
+      -10.98,
+      1.95,
+      -5.45
+     ],
+     [
+      -8.6,
+      1.9,
+      -2.9
+     ],
+     [
+      -6.5,
+      1.9,
+      -0.45
+     ],
+     [
+      2.3,
+      1.9,
+      -0.4
+     ],
+     "protoboard:a39"
+    ],
+    "extremos": [
+     "soldadura",
+     "pata"
+    ]
+   }
+  ],
+  "funcionamiento": "La **fuente USB-C** da 5 V a todo. El **sensor PIR** detecta el calor de una persona en movimiento y manda 3,3 V al **ESP32**. El ESP32 responde con una señal PWM a la puerta del **MOSFET**, que hace de interruptor: deja pasar la corriente de la **tira LED** hacia masa y la luz se enciende. Variando el PWM, la luz sube y baja suavemente.",
+  "movimientos": [
+   {
+    "piezas": [
+     "tira",
+     "perfil"
+    ],
+    "tipo": "pulso",
+    "eje": [
+     0,
+     1,
+     0
+    ],
+    "centro": [
+     0,
+     16.4,
+     -5
+    ],
+    "velocidad": 0,
+    "amplitud": 0
+   }
+  ],
+  "flujos": [
+   {
+    "tipo": "electricidad",
+    "nombre": "Alimentación",
+    "valor": "5 V, hasta 3 A",
+    "sigue": [
+     "cable_usb",
+     "puente_vbus",
+     "puente_5v"
+    ]
+   },
+   {
+    "tipo": "electricidad",
+    "nombre": "5 V a la tira",
+    "valor": "1,2 A",
+    "sigue": [
+     "cable_tira_pos"
+    ]
+   },
+   {
+    "tipo": "datos",
+    "nombre": "Señal del sensor",
+    "valor": "3,3 V al detectar",
+    "sigue": [
+     "j_out"
+    ]
+   },
+   {
+    "tipo": "datos",
+    "nombre": "Orden PWM",
+    "valor": "3,3 V a 5 kHz",
+    "sigue": [
+     "j_pwm"
+    ]
+   },
+   {
+    "tipo": "electricidad",
+    "nombre": "Retorno a masa",
+    "valor": "1,2 A",
+    "sigue": [
+     "cable_tira_neg",
+     "puente_s",
+     "puente_gnd_mod"
+    ]
+   }
+  ],
+  "verificacion": {
+   "veredicto": "condiciones",
+   "resumen": "Va a funcionar con la fuente de 3 A y el MOSFET IRLZ44N. Lleva los 5 V de la tira con cable directo: por la protoboard se calentaría.",
+   "pasos": [
+    {
+     "titulo": "La fuente da energía suficiente",
+     "explicacion": "El cargador USB-C da 5 V y hasta 3 A (15 W) al módulo de entrada. Es la única entrada de energía del circuito.",
+     "dato": "5 V y 3 A disponibles",
+     "estado": "ok",
+     "piezas": [
+      "fuente",
+      "cable_usb",
+      "modulo_usb"
+     ],
+     "flujos": [
+      0
+     ],
+     "comprobacion": "Con el multímetro en DC, mide entre los raíles rojo y azul: 4,9 a 5,1 V."
+    },
+    {
+     "titulo": "El consumo cabe en la fuente",
+     "explicacion": "ESP32: 0,25 A en picos de wifi. Tira de 60 LED al máximo: 60 × 20 mA = 1,2 A. Total 1,45 A, por debajo de los 3 A de la fuente.",
+     "dato": "1,45 A de 3 A: margen del 52 %",
+     "estado": "ok",
+     "piezas": [
+      "fuente",
+      "esp32",
+      "tira"
+     ],
+     "flujos": [
+      0,
+      1
+     ],
+     "comprobacion": "Multímetro en serie (escala 10 A) en el cable de 5 V con la luz al máximo: menos de 1,6 A."
+    },
+    {
+     "titulo": "El sensor avisa al ESP32",
+     "explicacion": "El HC-SR501 se alimenta a 5 V, pero su salida es de 3,3 V: justo lo que acepta el GPIO 27 del ESP32, sin divisor.",
+     "dato": "3,3 V: compatible con el GPIO",
+     "estado": "ok",
+     "piezas": [
+      "pir",
+      "j_out",
+      "esp32"
+     ],
+     "flujos": [
+      2
+     ],
+     "comprobacion": "Mide OUT del sensor: 0 V en reposo y 3,3 V al mover la mano."
+    },
+    {
+     "titulo": "El ESP32 abre el MOSFET",
+     "explicacion": "Con 3,3 V en la puerta, el IRLZ44N conduce bien 1,2 A. Un IRF520 normal no se abriría del todo y se calentaría.",
+     "dato": "3,3 V en la puerta: solo con MOSFET de nivel lógico",
+     "estado": "aviso",
+     "piezas": [
+      "esp32",
+      "j_pwm",
+      "resistencia",
+      "resistencia_10k",
+      "mosfet"
+     ],
+     "flujos": [
+      3
+     ],
+     "comprobacion": "Con la luz al máximo 5 minutos, el MOSFET debe estar tibio, nunca quemar."
+    },
+    {
+     "titulo": "La corriente llega a la tira",
+     "explicacion": "Las pistas de una protoboard aguantan alrededor de 1 A, así que los 5 V de la tira van con cable de 0,5 mm² directo desde el borne del módulo de entrada.",
+     "dato": "1,2 A: cable directo desde la entrada",
+     "estado": "aviso",
+     "piezas": [
+      "cable_tira_pos",
+      "tira",
+      "perfil"
+     ],
+     "flujos": [
+      1
+     ],
+     "comprobacion": "Tras 10 minutos encendida, ningún cable ni contacto debe estar caliente."
+    },
+    {
+     "titulo": "La corriente vuelve a masa",
+     "explicacion": "El negativo de la tira vuelve por el MOSFET a la masa común, que comparten el ESP32, el sensor y la fuente. Sin masa común la señal no funcionaría.",
+     "dato": "Masas unidas: circuito cerrado",
+     "estado": "ok",
+     "piezas": [
+      "cable_tira_neg",
+      "mosfet",
+      "puente_s"
+     ],
+     "flujos": [
+      4
+     ],
+     "comprobacion": "Apagado, mide continuidad entre GND del ESP32 y el negativo de la fuente: debe pitar."
+    }
+   ]
+  },
+  "fallos": [
+   {
+    "nombre": "MOSFET que no es de nivel lógico",
+    "causa": "Un IRF520 o IRFZ44N necesita 10 V en la puerta y con 3,3 V se queda a medias.",
+    "sintoma": "La luz brilla poco y el MOSFET quema.",
+    "efecto": "sobrecalentar",
+    "probabilidad": "alta",
+    "piezas": [
+     "mosfet"
+    ],
+    "solucion": "Cámbialo por un IRLZ44N o un AO3400.",
+    "prevencion": "Busca «logic level» en la hoja de datos."
+   },
+   {
+    "nombre": "Falso contacto en la protoboard",
+    "causa": "Un cable mal pinchado o una pista gastada.",
+    "sintoma": "La luz parpadea o el ESP32 se reinicia.",
+    "efecto": "cortocircuito",
+    "probabilidad": "media",
+    "piezas": [
+     "protoboard",
+     "puente_5v"
+    ],
+    "solucion": "Revisa cada cable y suelda las conexiones de potencia.",
+    "prevencion": "Pasa el proyecto a una placa perforada cuando funcione."
+   },
+   {
+    "nombre": "Fuente demasiado débil",
+    "causa": "Un cargador de 1 A no llega a los 1,45 A del circuito.",
+    "sintoma": "El ESP32 se reinicia al encender la luz.",
+    "efecto": "sobrecalentar",
+    "probabilidad": "media",
+    "piezas": [
+     "fuente"
+    ],
+    "solucion": "Usa una fuente de 3 A o más.",
+    "prevencion": "Suma los consumos antes de elegir la fuente."
+   },
+   {
+    "nombre": "El sensor se dispara solo",
+    "causa": "Sensibilidad al máximo o una corriente de aire caliente.",
+    "sintoma": "Se enciende sin que haya nadie.",
+    "efecto": "vibrar",
+    "probabilidad": "media",
+    "piezas": [
+     "pir"
+    ],
+    "solucion": "Baja la sensibilidad con su potenciómetro.",
+    "prevencion": "Aléjalo de radiadores y ventanas."
+   },
+   {
+    "nombre": "Soldadura fría en la tira",
+    "causa": "El estaño no llegó a fundirse bien sobre la almohadilla.",
+    "sintoma": "La luz se apaga al mover el cable.",
+    "efecto": "soltarse",
+    "probabilidad": "baja",
+    "piezas": [
+     "cable_tira_pos"
+    ],
+    "solucion": "Vuelve a soldar con el soldador bien caliente y algo de flux.",
+    "prevencion": "La soldadura debe quedar brillante y en forma de volcán."
+   }
+  ]
+ }
+}

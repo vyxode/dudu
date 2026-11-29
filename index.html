@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280">
+  <title>Dudu, te enseña a crear cualquier cosa</title>
+  <meta name="description" content="Dile a Dudu qué quieres crear y te da el paso a paso, herramientas, materiales, tiendas y presupuesto, y te lo enseña en 3D: montado pieza a pieza, funcionando y fallando.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Funnel+Display:wght@600;700;800&family=Funnel+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/dudu.css">
+  <link rel="modulepreload" href="js/visor.js">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="#/" aria-label="Dudu, inicio"><span data-dudu="quieto"></span><span>dudu</span></a>
+    <p class="barra-titulo" id="barra-titulo"></p>
+    <nav aria-label="Principal">
+      <button type="button" id="btn-proyectos">Mis proyectos</button>
+      <button type="button" data-ajustes>Ajustes de IA</button>
+    </nav>
+  </header>
+
+  <!-- Inicio -->
+  <main id="inicio">
+    <section class="hero" aria-labelledby="titulo-inicio">
+      <div class="hero-cab">
+        <div>
+          <h1 id="titulo-inicio">¿Qué quieres<br>crear?</h1>
+          <p>Electrónica, muebles, un huerto o un PC: Dudu te dice cómo hacerlo paso a paso, qué necesitas, dónde comprarlo y cuánto cuesta. Y te lo enseña en 3D: montado, funcionando y comprobando que funcione.</p>
+        </div>
+        <div class="hero-dudu">
+          <p class="bocadillo" id="bocadillo">¡Hola! Soy Dudu. Tú dime qué quieres crear y yo te enseño cómo.</p>
+          <span id="dudu-inicio" data-dudu="saludar" data-nombre="Dudu, un robot manitas con casco, te saluda"></span>
+        </div>
+      </div>
+
+      <form id="form-consulta" class="form-consulta">
+        <label for="consulta" class="sr">Describe lo que quieres crear</label>
+        <textarea id="consulta" name="consulta" required placeholder="Una lámpara que se encienda sola cuando entro en la habitación"></textarea>
+        <div class="fila-campos">
+          <fieldset>
+            <legend>¿Qué te importa más?</legend>
+            <div class="pildoras">
+              <label><input type="radio" name="prioridad" value="barato"> Lo más barato</label>
+              <label><input type="radio" name="prioridad" value="equilibrado" checked> Equilibrado</label>
+              <label><input type="radio" name="prioridad" value="calidad"> La mejor calidad</label>
+            </div>
+          </fieldset>
+          <div class="campos">
+            <label class="campo">Tu experiencia
+              <select id="nivel" name="nivel">
+                <option value="principiante">Nunca lo he hecho</option>
+                <option value="intermedio">Tengo algo de práctica</option>
+                <option value="experto">Soy profesional</option>
+              </select>
+            </label>
+            <label class="campo">País
+              <input id="pais" name="pais" value="España" list="paises" autocomplete="country-name">
+            </label>
+            <label class="campo">Presupuesto máximo
+              <input id="maximo" name="maximo" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin límite">
+            </label>
+          </div>
+        </div>
+        <datalist id="paises"><option value="España"><option value="México"><option value="Argentina"><option value="Colombia"><option value="Chile"><option value="Perú"><option value="Estados Unidos"></datalist>
+        <div class="enviar">
+          <label class="campo">Herramientas que ya tienes
+            <input id="tengo" name="tengo" placeholder="Soldador, multímetro, taladro…">
+          </label>
+          <button type="submit" class="primario grande">Crear mi guía</button>
+        </div>
+        <p class="ia-actual">Dudu usará <b data-ia-nombre></b>. <button type="button" class="enlace" data-ajustes>Cambiar</button></p>
+      </form>
+
+      <div class="regla" aria-hidden="true"><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span><span>70</span><span>80</span><span>90</span><span>100</span><span>110</span><span>cm</span></div>
+    </section>
+
+    <section class="ideas" aria-labelledby="titulo-ideas">
+      <div class="ideas-cab">
+        <h2 id="titulo-ideas">Ideas para empezar</h2>
+        <div class="fila">
+          <span>¿Quieres verlo antes de configurar nada?</span>
+          <button type="button" class="contorno" id="btn-ejemplo">Ver un ejemplo: lámpara con sensor</button>
+        </div>
+      </div>
+      <div class="chips" id="ideas">
+        <button type="button" class="chip destacada"><b>Electrónica</b>Estación meteorológica con ESP32</button>
+        <button type="button" class="chip destacada"><b>Electrónica</b>Coche robot con Arduino</button>
+        <button type="button" class="chip">Un PC gaming por menos de 900 €</button>
+        <button type="button" class="chip">Una estantería flotante de madera</button>
+        <button type="button" class="chip">Un huerto urbano con riego automático</button>
+        <button type="button" class="chip">Una mesa de palets para la terraza</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Proyecto: guía con 3D, ¿funcionará?, fallos y lo que necesitas -->
+  <main id="proyecto" hidden>
+    <div class="subbarra" id="subbarra"></div>
+    <div class="pestanas" id="pestanas" role="tablist" aria-label="Lo que necesitas" hidden>
+      <button type="button" role="tab" id="tab-materiales" aria-controls="lista-compra">Materiales <span></span></button>
+      <button type="button" role="tab" id="tab-herramientas" aria-controls="lista-compra">Herramientas <span></span></button>
+      <button type="button" role="tab" id="tab-tiendas" aria-controls="lista-compra">Tiendas <span></span></button>
+    </div>
+    <div class="trabajo" id="trabajo">
+      <section class="visor" id="visor" aria-label="Simulador 3D">
+        <div class="lienzo" id="lienzo"></div>
+        <div class="visor-ui" id="visor-ui"></div>
+      </section>
+      <div class="panel" id="panel"></div>
+    </div>
+    <div id="lista-compra" role="tabpanel" hidden></div>
+  </main>
+
+  <div class="aviso" id="aviso" role="status"></div>
+
+  <!-- Todo el proyecto -->
+  <dialog id="dlg-todo" class="hoja izq" closedby="any" aria-labelledby="todo-titulo">
+    <div class="hoja-dentro">
+      <div class="hoja-cab"><h2 id="todo-titulo">Todo el proyecto</h2><button type="button" class="secundario peque cerrar" data-cerrar>Cerrar</button></div>
+      <div class="hoja-cuerpo" id="todo-cuerpo"></div>
+    </div>
+  </dialog>
+
+  <!-- Chat con Dudu -->
+  <dialog id="dlg-chat" class="hoja" closedby="any" aria-labelledby="chat-titulo">
+    <div class="hoja-dentro">
+      <div class="hoja-cab"><span id="chat-dudu" data-dudu="quieto"></span><h2 id="chat-titulo">Pregúntale a Dudu</h2><button type="button" class="secundario peque cerrar" data-cerrar>Cerrar</button></div>
+      <div class="hoja-cuerpo" id="chat-hoja"><ol class="mensajes" id="chat-mensajes" aria-live="polite"></ol></div>
+      <div class="chat-pie">
+        <div class="chips" id="chat-rapidas">
+          <button type="button" class="chip">Explícamelo más fácil</button>
+          <button type="button" class="chip">Algo me ha salido mal</button>
+          <button type="button" class="chip">¿Qué me falta comprar?</button>
+          <button type="button" class="chip">Hazlo más barato</button>
+        </div>
+        <form class="chat-form" id="form-chat">
+          <label for="chat-texto" class="sr">Tu pregunta para Dudu</label>
+          <textarea id="chat-texto" required placeholder="Pregúntale lo que quieras del proyecto"></textarea>
+          <button type="submit" class="primario" id="chat-enviar">Preguntar</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Ajustes de IA -->
+  <dialog id="dlg-ajustes" class="dlg-centro" closedby="any" aria-labelledby="ajustes-titulo">
+    <form method="dialog" class="dlg" id="form-ajustes">
+      <h1 id="ajustes-titulo">Ajustes de IA</h1>
+      <p class="nota">Dudu necesita una inteligencia artificial para crear las guías. Elige cuál usar:</p>
+      <fieldset class="opciones-ia">
+        <legend class="sr">Proveedor de IA</legend>
+        <label><input type="radio" name="proveedor" value="manual"><span><b>Manual con tu chat</b><small>Gratis con tu cuenta de Claude, ChatGPT o Gemini. Copias la petición y pegas la respuesta.</small></span></label>
+        <label><input type="radio" name="proveedor" value="claude"><span><b>Claude</b><small>Con una clave de la API de Anthropic (se paga aparte, solo lo que usas).</small></span></label>
+        <label><input type="radio" name="proveedor" value="gemini"><span><b>Gemini</b><small>Con una clave gratuita de Google AI Studio.</small></span></label>
+        <label><input type="radio" name="proveedor" value="openai"><span><b>OpenAI o compatible</b><small>OpenAI, OpenRouter u Ollama en tu propio ordenador.</small></span></label>
+      </fieldset>
+      <div id="campos-api" class="dlg" style="padding:0">
+        <label class="campo-osc">Clave de API <input id="aj-clave" type="password" autocomplete="off" spellcheck="false"></label>
+        <a id="aj-donde" href="#" target="_blank" rel="noopener noreferrer">Conseguir una clave</a>
+        <label class="campo-osc">Modelo <input id="aj-modelo" list="aj-modelos" spellcheck="false"></label>
+        <datalist id="aj-modelos"></datalist>
+        <div class="fila"><button type="button" class="secundario peque" id="aj-cargar">Ver modelos disponibles</button><span class="nota" id="aj-estado" role="status"></span></div>
+        <label class="campo-osc" id="campo-base">URL base <input id="aj-base" type="url" placeholder="https://api.openai.com/v1" spellcheck="false"></label>
+        <label class="check"><input type="checkbox" id="aj-buscar"> Buscar precios y tiendas reales en internet</label>
+        <p class="nota" id="aj-buscar-nota"></p>
+        <p class="nota">La clave se guarda solo en este navegador y se envía directamente a tu proveedor.</p>
+      </div>
+      <div class="acciones-dlg">
+        <button value="cancelar" formnovalidate class="secundario">Cancelar</button>
+        <button value="guardar" class="amarillo" autofocus>Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Mis proyectos -->
+  <dialog id="dlg-proyectos" class="dlg-centro" closedby="any" aria-labelledby="proyectos-titulo">
+    <form method="dialog" class="dlg">
+      <h1 id="proyectos-titulo">Mis proyectos</h1>
+      <ul class="lista-proyectos" id="lista-proyectos"></ul>
+      <div class="acciones-dlg"><button value="cerrar" class="secundario" autofocus>Cerrar</button></div>
+    </form>
+  </dialog>
+
+  <!-- Modo manual -->
+  <dialog id="dlg-manual" class="dlg-centro" aria-labelledby="manual-titulo">
+    <form method="dialog" class="dlg">
+      <h1 id="manual-titulo">Pídeselo a tu chat</h1>
+      <ol class="pasos-manual">
+        <li>
+          <p>Copia la petición de Dudu.</p>
+          <span class="copia"><button type="button" class="amarillo" id="manual-copiar" autofocus>Copiar petición</button><span class="tip" role="status"></span></span>
+          <details id="manual-ver"><summary>Ver la petición</summary><textarea id="manual-peticion" readonly aria-label="Petición para tu chat"></textarea></details>
+        </li>
+        <li>
+          <p>Pégala en un chat nuevo y espera a que termine de responder.</p>
+          <p class="fila">
+            <a class="secundario peque" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Abrir Claude</a>
+            <a class="secundario peque" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Abrir ChatGPT</a>
+            <a class="secundario peque" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Abrir Gemini</a>
+          </p>
+        </li>
+        <li>
+          <label for="manual-respuesta">Copia la respuesta entera y pégala aquí.</label>
+          <textarea id="manual-respuesta" required placeholder="{ &quot;titulo&quot;: … }"></textarea>
+        </li>
+      </ol>
+      <div class="acciones-dlg">
+        <button value="cancelar" formnovalidate class="secundario">Cancelar</button>
+        <button value="ok" class="amarillo">Usar respuesta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Esperando a la IA -->
+  <dialog id="dlg-cargando" class="dlg-centro cargando" aria-labelledby="cargando-titulo">
+    <form method="dialog" class="dlg">
+      <span data-dudu="pensar"></span>
+      <h1 id="cargando-titulo">Dudu está preparando tu guía</h1>
+      <p id="cargando-tip" class="nota" role="status"></p>
+      <div class="acciones-dlg"><button value="cancelar" class="secundario">Cancelar</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
