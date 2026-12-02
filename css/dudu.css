@@ -485,7 +485,8 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .frase .pildoras { display: flex; gap: 10px; flex-wrap: wrap; }
 .frase .pildoras label { display: inline-flex; align-items: center; height: 52px; padding: 0 20px; border: 3px solid #000; border-radius: 999px; font: 800 20px var(--ui); cursor: pointer; }
 .frase .pildoras input { position: absolute; opacity: 0; pointer-events: none; }
-.frase .frase .pildoras label:has(:focus-visible) { outline: 3px solid #000; outline-offset: 3px; }
+.frase .pildoras label:has(:checked) { background: #000; color: var(--amarillo); }
+.frase .pildoras label:has(:focus-visible) { outline: 3px solid #000; outline-offset: 3px; }
 .frase select { height: 52px; padding: 0 16px; border: 3px solid #000; border-radius: 12px; background: #fff; color: #000; font: 700 20px var(--ui); }
 .frase .mas summary { cursor: pointer; font: 700 17px var(--ui); width: fit-content; }
 .frase .mas .campos { margin-top: 14px; display: grid; grid-template-columns: 200px 200px minmax(0, 1fr); gap: 16px; }
