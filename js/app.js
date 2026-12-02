@@ -1,4 +1,4 @@
-// Interfaz de Dudu: inicio, guía paso a paso con el 3D, ¿funcionará?, fallos, lo que necesitas, chat y ajustes. Todo se guarda en el navegador.
+// Interfaz de Dudu: inicio y las 4 fases de cada proyecto (reúne, prepara, monta con el 3D y pruébalo), chat y ajustes. Todo se guarda en el navegador.
 import { parseJSON, normalizarGuia, totalEscenario, opcion, dinero, md, esc } from './core.js';
 import { PROVEEDORES, preguntar, listarModelos } from './ai.js';
 import { promptGuia, promptChat } from './prompts.js';
@@ -17,7 +17,7 @@ const guardar = () => escribir('dudu.proyectos', proyectos);
 
 const NIVELES = { barato: 'Lo más barato', equilibrado: 'Equilibrado', calidad: 'La mejor calidad' };
 const ENFOQUE = { precio: 'Lo más barato', equilibrio: 'Equilibrio', calidad: 'Calidad y consejo' };
-const SECCIONES = { pasos: 'pasos', materiales: 'materiales', herramientas: 'herramientas', proveedores: 'tiendas', presupuesto: 'presupuesto', modelo3d: 'modelo 3D', inconvenientes: 'problemas', seguridad: 'seguridad', mantenimiento: 'mantenimiento', titulo: 'título', resumen: 'resumen', preguntas: 'preguntas', tiempo: 'tiempo', dificultad: 'dificultad', moneda: 'moneda' };
+const SECCIONES = { preparacion: 'preparación', pruebas: 'pruebas', pasos: 'pasos', materiales: 'materiales', herramientas: 'herramientas', proveedores: 'tiendas', presupuesto: 'presupuesto', modelo3d: 'modelo 3D', inconvenientes: 'problemas', seguridad: 'seguridad', mantenimiento: 'mantenimiento', titulo: 'título', resumen: 'resumen', preguntas: 'preguntas', tiempo: 'tiempo', dificultad: 'dificultad', moneda: 'moneda' };
 const ICONO = {
   menu: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg>',
   atras: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg>',
@@ -110,6 +110,7 @@ const prefsGuardadas = leer('dudu.prefs', null);
 if (prefsGuardadas) {
   formInicio.prioridad.value = prefsGuardadas.prioridad ?? 'equilibrado';
   $('#nivel').value = prefsGuardadas.nivel ?? 'principiante';
+  $('#maximo').value = prefsGuardadas.maximo ?? '';
   $('#pais').value = prefsGuardadas.pais || 'España';
   $('#tengo').value = prefsGuardadas.tengo ?? '';
 }
@@ -161,8 +162,10 @@ $('#btn-ejemplo').addEventListener('click', async () => {
   } catch { aviso('No se pudo cargar el ejemplo. Recarga la página.'); }
 });
 
-// ---------- Rutas: #/  ·  #/p/<id>[/guia|funciona|fallos|compra] ----------
-let pantalla = 'guia', pestana = 'materiales';
+// ---------- Rutas: #/  ·  #/p/<id>[/reune|prepara|guia|prueba|compra|funciona|fallos] ----------
+const FASES = [['reune', 'Reúne lo que necesitas'], ['prepara', 'Prepara las piezas'], ['guia', 'Monta'], ['prueba', 'Pruébalo']];
+const PANTALLAS = ['reune', 'prepara', 'guia', 'prueba', 'compra', 'funciona', 'fallos'];
+let pantalla = 'reune', pestana = 'materiales';
 function ruta() {
   const m = location.hash.match(/^#\/p\/([^/]+)(?:\/(\w+))?$/);
   const p = m && proyectos.find((x) => x.id === decodeURIComponent(m[1]));
@@ -175,8 +178,19 @@ function ruta() {
   $('#barra-titulo').textContent = '';
   document.title = 'Dudu, te enseña a crear cualquier cosa';
   pintarIA();
+  pintarSeguir();
   despertar();
   scrollTo({ top: 0 });
+}
+function pintarSeguir() { // el último proyecto, para seguir donde se dejó
+  const p = proyectos[0], el = $('#seguir');
+  el.hidden = !p;
+  if (!p) return;
+  const N = p.guia.pasos.length, hechos = (p.hechos ?? []).length, fase = FASES.find(([k]) => k === (p.fase ?? 'reune'))?.[1] ?? 'Monta';
+  el.innerHTML = `<h2 id="titulo-seguir">Sigue donde lo dejaste</h2>
+    <a class="tarjeta-seguir" href="#/p/${encodeURIComponent(p.id)}"><span class="txt"><b>${esc(p.guia.titulo)}</b>
+      <span class="avance"><span class="barra-avance"><span style="width:${N ? (100 * hechos) / N : 0}%"></span></span>${esc(fase)}, ${hechos} de ${N} pasos</span></span>
+      <span class="ir">Seguir</span></a>`;
 }
 addEventListener('hashchange', ruta);
 const ir = (p, extra = '') => { location.hash = `#/p/${encodeURIComponent(actual.id)}/${p}${extra}`; };
@@ -184,8 +198,10 @@ const ir = (p, extra = '') => { location.hash = `#/p/${encodeURIComponent(actual
 function abrirProyecto(p, destino) {
   const nuevo = p !== actual;
   actual = p;
-  p.tengo ??= []; p.hechos ??= []; p.pos ??= { paso: 1, accion: 0 };
-  pantalla = ['guia', 'funciona', 'fallos', 'compra'].includes(destino) ? destino : 'guia';
+  p.tengo ??= []; p.hechos ??= []; p.pos ??= { paso: 1, accion: 0 }; p.prep ??= { sel: 0, hechas: [] }; p.prueba ??= { sel: 0, res: {} }; p.listas ??= [];
+  if (!p.guia.pruebas) p.guia = normalizarGuia(p.guia); // guías guardadas antes de las fases
+  pantalla = PANTALLAS.includes(destino) ? destino : p.fase ?? (p.hechos.length ? 'guia' : 'reune');
+  if (FASES.some(([k]) => k === pantalla)) p.fase = pantalla;
   $('#inicio').hidden = true;
   $('#proyecto').hidden = false;
   $('#barra-titulo').textContent = p.guia.titulo;
@@ -212,12 +228,17 @@ function setNivel(n) {
 
 // ---------- Pantallas ----------
 function pintarPantalla() {
-  const enCompra = pantalla === 'compra';
-  $('#trabajo').hidden = enCompra;
-  $('#pestanas').hidden = $('#lista-compra').hidden = !enCompra;
-  visor?.setActivo(!enCompra);
+  const sinVisor = ['compra', 'reune', 'prepara'].includes(pantalla);
+  $('#trabajo').hidden = sinVisor;
+  $('#pestanas').hidden = $('#lista-compra').hidden = pantalla !== 'compra';
+  $('#fase').hidden = !['reune', 'prepara'].includes(pantalla);
+  visor?.setActivo(!sinVisor);
+  pintarFases();
   pintarSubbarra();
-  if (enCompra) return pintarCompra();
+  if (pantalla === 'compra') return pintarCompra();
+  if (pantalla === 'reune') return pintarReune();
+  if (pantalla === 'prepara') return pintarPrepara();
+  if (pantalla === 'prueba') visor?.setModo('funcionamiento');
   if (pantalla === 'guia') prepararGuia();
   if (pantalla === 'funciona') prepararFunciona();
   if (pantalla === 'fallos') prepararFallos();
@@ -226,7 +247,8 @@ function pintarPantalla() {
 }
 
 const btnDudas = () => `<button type="button" class="btn-dudas" data-dudas><span data-dudu="quieto"></span>¿Dudas? Pregúntale a Dudu</button>`;
-const btnVolver = `<button type="button" class="volver" data-ir="guia">${ICONO.atras}Volver a la guía</button>`;
+const btnVolverA = (a, t) => `<button type="button" class="volver" data-ir="${a}">${ICONO.atras}${t}</button>`;
+const btnVolver = btnVolverA('guia', 'Volver al montaje');
 function pintarSubbarra() {
   const g = actual.guia, N = g.pasos.length, { paso } = actual.pos, el = $('#subbarra');
   if (pantalla === 'guia') {
@@ -235,19 +257,25 @@ function pintarSubbarra() {
         <div class="segmentos" role="group" aria-label="Pasos del montaje">${g.pasos.map((p, i) => `<button type="button" data-ir-paso="${i + 1}" class="${actual.hechos.includes(i) ? 'hecho' : ''}"${i + 1 === paso ? ' aria-current="step"' : ''} aria-label="Paso ${i + 1}: ${esc(p.titulo)}${actual.hechos.includes(i) ? ' (hecho)' : ''}"></button>`).join('')}</div>
       </div>
       <div class="derecha">${btnDudas()}</div>`;
+  } else if (pantalla === 'prueba') {
+    const pr = actual.guia.pruebas, { sel, res } = actual.prueba;
+    el.innerHTML = `<button type="button" class="secundario" data-todo>${ICONO.menu}Todo el proyecto</button>
+      <ol class="testigos" aria-label="Pruebas">${pr.map((x, i) => `<li><button type="button" data-testigo="${i}"${i === sel && !pruebasOk() ? ' aria-current="step"' : ''}><span class="foco ${res[i] ?? ''}" aria-hidden="true"></span>${esc(x.corto)}<span class="sr">: ${res[i] === 'bien' ? 'funciona' : res[i] === 'mal' ? 'falla' : 'sin probar'}</span></button></li>`).join('')}</ol>
+      <div class="derecha">${btnDudas()}</div>`;
   } else {
-    const titulo = { funciona: '¿Funcionará?', fallos: 'Algo no va bien', compra: 'Lo que necesitas' }[pantalla];
+    const titulo = { funciona: '¿Funcionará?', fallos: 'Algo no va bien', compra: 'Dónde comprarlo' }[pantalla];
     const extra = pantalla === 'fallos' && falloActivo ? '<button type="button" class="enlace" data-fallo="-1">Ver otros fallos posibles</button>' : '';
-    el.innerHTML = `${btnVolver}<span class="titulo">${titulo}</span><div class="derecha">${extra}${btnDudas()}</div>`;
+    el.innerHTML = ['reune', 'prepara'].includes(pantalla) ? `<button type="button" class="secundario" data-todo>${ICONO.menu}Todo el proyecto</button><div class="derecha">${btnDudas()}</div>`
+      : `${pantalla === 'compra' ? btnVolverA('reune', 'Volver a la lista') : btnVolver}<span class="titulo">${titulo}</span><div class="derecha">${extra}${btnDudas()}</div>`;
   }
   pintarDudus(el);
 }
 
 let vistaPanel = '';
 function pintarPanel() { // si solo cambia un detalle de la misma vista, se conservan el scroll y lo desplegado
-  const el = $('#panel'), clave = `${pantalla}:${actual.pos.paso}:${actual.pos.accion}:${verifActiva}:${falloActivo?.nombre}`;
+  const el = $('#panel'), clave = `${pantalla}:${actual.pos.paso}:${actual.pos.accion}:${verifActiva}:${falloActivo?.nombre}:${actual.prueba.sel}`;
   const misma = clave === vistaPanel, abiertas = misma ? $$('details[open] > summary', el).map((x) => x.textContent) : [], y = el.scrollTop;
-  el.innerHTML = { guia: panelGuia, funciona: panelFunciona, fallos: panelFallos }[pantalla]();
+  el.innerHTML = { guia: panelGuia, funciona: panelFunciona, fallos: panelFallos, prueba: panelPrueba }[pantalla]();
   pintarDudus(el);
   $$('details > summary', el).forEach((x) => { if (abiertas.includes(x.textContent)) x.parentElement.open = true; });
   el.scrollTop = misma ? y : 0;
@@ -302,10 +330,10 @@ function necesitasEnPaso(n) {
 function panelGuia() {
   const g = actual.guia, N = g.pasos.length, { paso, accion } = actual.pos;
   if (paso > N) return `<div class="cab-dudu"><span data-dudu="contento" data-nombre="Dudu celebra que has terminado"></span><h1 class="enorme">¡Montado!</h1></div>
-    <p class="intro">Has terminado los ${N} pasos. Enchúfalo y mira cómo funciona en el 3D, o repasa antes que todo va a ir bien.</p>
+    <p class="intro">Has terminado los ${N} pasos. Ahora pruébalo de verdad: Dudu te dice qué hacer y qué tiene que pasar.</p>
     <div class="pie-panel">
-      <button type="button" class="primario" data-funcionando>Verlo funcionando</button>
-      <button type="button" class="secundario" data-ir="funciona">Comprobar que funcionará</button>
+      <button type="button" class="primario" data-ir="prueba">A probarlo</button>
+      <button type="button" class="secundario" data-funcionando>Verlo funcionando en el 3D</button>
       <button type="button" class="volver-paso" data-anterior>Volver al último paso</button>
     </div>`;
   const p = g.pasos[paso - 1], acc = accionesDe(paso), k = acc.length;
@@ -379,17 +407,19 @@ function panelFallos() {
 }
 
 // ---------- Interfaz sobre el 3D ----------
-let funcionando = false, vista = 'natural';
+let funcionando = false, vista = 'lado';
 function pintarVisorUI() {
   const el = $('#visor-ui');
   if (!visor) { el.innerHTML = ''; return; }
   if (pantalla === 'guia') {
-    el.innerHTML = `${funcionando ? '' : '<span class="pista">Los anillos amarillos son los agujeros. Arrastra para girar</span>'}
+    el.innerHTML = `${funcionando || !visor.vistas.some(([k]) => k === 'arriba') ? '' : '<span class="pista">Los anillos amarillos son los agujeros donde va cada pata</span>'}
       <div class="visor-abajo">
-        ${funcionando ? '' : `<div class="caja-negra conmutador" role="group" aria-label="Desde dónde mirar"><button type="button" data-vista="natural" aria-pressed="${vista === 'natural'}">Como lo ves tú</button><button type="button" data-vista="arriba" aria-pressed="${vista === 'arriba'}">Desde arriba</button></div>
+        ${funcionando ? '' : `<div class="caja-negra conmutador" role="group" aria-label="Cámaras">${visor.vistas.map(([k, t]) => `<button type="button" data-vista="${k}" aria-pressed="${vista === k}">${t}</button>`).join('')}</div>
         <button type="button" class="boton-negro empuja" data-otra-vez>${ICONO.otra}Otra vez</button>`}
         <button type="button" class="boton-negro${funcionando ? ' empuja' : ''}" data-funcionando aria-pressed="${funcionando}">${funcionando ? 'Volver al montaje' : 'Verlo funcionando'}</button>
       </div>`;
+  } else if (pantalla === 'prueba') {
+    el.innerHTML = '<span class="pista">Así debe quedar cuando funcione</span>';
   } else if (pantalla === 'funciona') {
     const n = verif().pasos.length;
     el.innerHTML = n ? `<div class="visor-abajo"><div class="caja-negra" style="flex:1"><span style="flex:1">Dudu sigue la corriente tramo a tramo: ${verifActiva + 1} de ${n}</span>
@@ -421,6 +451,7 @@ async function montarVisor() {
     if (token !== tokenVisor) return v.destruir();
     $('.sin3d', cont)?.remove();
     visor = v;
+    if (!visor.vistas.some(([k]) => k === vista)) vista = 'lado'; // cada modelo trae sus tres cámaras
     visor.setVista(vista);
     pintarPantalla(); // ahora ya se conocen las acciones de cada paso
   } catch (e) {
@@ -432,6 +463,122 @@ function piezaPulsada(p) { // en la guía, pulsar una pieza del paso lleva a su 
   if (p.paso !== actual.pos.paso) return aviso(`«${p.nombre}» se coloca en el paso ${p.paso}.`);
   const i = accionesDe(p.paso).findIndex((a) => a.id === p.id);
   if (i >= 0 && i !== actual.pos.accion) moverGuia(p.paso, i);
+}
+
+// ---------- Las 4 fases: reúne, prepara, monta y pruébalo ----------
+const prepOk = () => actual.guia.preparacion.length ? actual.prep.hechas.length >= actual.guia.preparacion.length : actual.listas.includes('prepara');
+const pruebasOk = () => actual.guia.pruebas.length > 0 && actual.guia.pruebas.every((x, i) => actual.prueba.res[i] === 'bien');
+const faseHecha = { reune: () => actual.listas.includes('reune'), prepara: prepOk, guia: () => actual.pos.paso > actual.guia.pasos.length, prueba: pruebasOk };
+function pintarFases() {
+  const aqui = { compra: 'reune', funciona: 'guia', fallos: 'prueba' }[pantalla] ?? pantalla;
+  $('#fases').innerHTML = FASES.map(([k, t], i) => { const hecha = faseHecha[k](); return `${i ? `<span class="union${hecha || faseHecha[FASES[i - 1][0]]() ? ' llena' : ''}" aria-hidden="true"></span>` : ''}<a href="#/p/${encodeURIComponent(actual.id)}/${k}" class="fase${hecha ? ' hecha' : ''}"${k === aqui ? ' aria-current="step"' : ''}>
+    <span class="num" aria-hidden="true">${hecha && k !== aqui ? ICONO.check : i + 1}</span>${t}${hecha ? '<span class="sr"> (hecho)</span>' : ''}</a>`; }).join('');
+}
+function completar(fase, destino) {
+  actual.listas = [...new Set([...actual.listas, fase])];
+  guardar();
+  ir(destino);
+}
+
+// Fase 1: junta en la mesa todo lo que hace falta; lo que falte se suma por tiendas
+function marcaCosa(x, tipo) {
+  const t = tengo(x), o = opcion(x, nivel());
+  return `<li><button type="button" class="cosa-marca" data-marca="${esc(x.nombre)}" aria-pressed="${t}">
+    <span class="caja" aria-hidden="true">${ICONO.check}</span>
+    <span class="cosa-marca-txt"><span class="nom">${esc(x.nombre)}</span><small>${esc(tipo === 'm' ? x.cantidad || x.para_que : x.imprescindible ? x.uso : `Opcional: ${x.uso}`)}</small></span>
+    <span class="cosa-marca-precio">${t ? (tipo === 'h' ? 'La tienes' : 'Lo tienes') : o.precio ? eur(o.precio) : 'Gratis'}</span></button></li>`;
+}
+function pintarReune() {
+  const g = actual.guia, todo = [...g.herramientas, ...g.materiales], listas = todo.filter(tengo).length;
+  const faltan = porTienda([...g.herramientas.filter((h) => h.imprescindible), ...g.materiales]), total = faltan.reduce((a, t) => a + t.total, 0);
+  const cuenta = (l) => `${l.filter(tengo).length} de ${l.length}`, pct = todo.length ? (100 * listas) / todo.length : 100;
+  $('#fase').innerHTML = `<div class="reune">
+    <div class="reune-main">
+      <header class="cab-fase"><span data-dudu="${listas === todo.length ? 'contento' : 'saludar'}"></span><div><h1>Junta todo en la mesa</h1><p>Marca lo que ya tienes. Lo que falte te lo sumo a la derecha, tienda por tienda.</p></div></header>
+      <div class="dos-col">
+        <section aria-labelledby="t-herr"><h2 id="t-herr">Herramientas <span>${cuenta(g.herramientas)}</span></h2><ul class="marcas">${g.herramientas.map((h) => marcaCosa(h, 'h')).join('')}</ul></section>
+        <section aria-labelledby="t-mat"><h2 id="t-mat">Materiales <span>${cuenta(g.materiales)}</span></h2><ul class="marcas">${g.materiales.map((m) => marcaCosa(m, 'm')).join('')}</ul></section>
+      </div>
+    </div>
+    <aside class="resumen" aria-label="Lo que te falta">
+      <div class="anillo"><svg width="92" height="92" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="pista-anillo"/><circle cx="18" cy="18" r="15.9" class="valor-anillo" stroke-dasharray="${pct.toFixed(1)} 100" transform="rotate(-90 18 18)"/></svg>
+        <div><b>${listas} de ${todo.length}</b><span>cosas listas</span></div></div>
+      ${selectorNivel('reune')}
+      <div class="faltan"><p><span>Te falta comprar</span><b>${eur(total)}</b></p>
+        <ul>${faltan.map((t) => `<li><span>${esc(t.nombre)}</span><span>${eur(t.total)}</span></li>`).join('') || '<li><span>Nada: lo tienes todo</span></li>'}</ul></div>
+      <div class="fila"><button type="button" class="contorno" data-ir="compra" data-tab="materiales">Ver dónde comprarlo</button><span class="copia"><button type="button" class="secundario" data-copiar-lista>Copiar la lista</button><span class="tip" role="status"></span></span></div>
+      <button type="button" class="primario grande" data-completa="reune" data-destino="prepara">${listas === todo.length ? 'Lo tengo todo: a preparar' : 'Seguir: a preparar'}</button>
+      <p class="nota centro">Puedes seguir aunque te falte algo: te aviso en el paso que lo necesites.</p>
+    </aside></div>`;
+  pintarDudus($('#fase'));
+}
+
+// Fase 2: lo que se deja listo antes de montar (cortar, medir, soldar, programar…)
+function pintarPrepara() {
+  const T = actual.guia.preparacion, { sel, hechas } = actual.prep, el = $('#fase');
+  if (!T.length) {
+    el.innerHTML = `<div class="prepara vacia"><span data-dudu="pensar"></span><h1>Esta guía no trae tareas de preparación</h1><p class="intro">Dudu puede prepararlas: qué cortar, medir o ajustar antes de montar.</p>
+      <div class="fila"><button type="button" class="amarillo" data-enviar="Añade a la guía la sección preparacion: las tareas que hay que dejar listas antes de montar (cortar, medir, pelar, soldar, programar o ajustar), cada una con lo que usa, sus pasos y un truco.">Pedírselas a Dudu</button>
+      <button type="button" class="primario" data-completa="prepara" data-destino="guia">Ir a montar</button></div></div>`;
+    return pintarDudus(el);
+  }
+  const i = Math.min(sel, T.length - 1), t = T[i], quedan = T.length - hechas.length, cierra = !quedan || (quedan === 1 && !hechas.includes(i)); // esta tarea es la última que falta
+  el.innerHTML = `<div class="prepara">
+    <div class="tareas-col">
+      <h1>Prepara las piezas</h1>
+      <p class="intro">${quedan ? `Te ${quedan === 1 ? 'queda 1 tarea' : `quedan ${quedan} tareas`} antes de montar. Hazlas en el orden que quieras.` : 'Todo listo: ya puedes montar.'}</p>
+      <ol class="tareas">${T.map((x, j) => `<li class="${hechas.includes(j) ? 'hecha' : ''}"><button type="button" data-tarea="${j}"${j === i ? ' aria-current="true"' : ''}><span class="num" aria-hidden="true">${hechas.includes(j) ? ICONO.check : j + 1}</span><span class="ttl">${esc(x.titulo)}</span><small>${esc(x.tiempo)}</small></button></li>`).join('')}</ol>
+      <button type="button" class="secundario" data-completa="prepara" data-destino="guia">${quedan ? 'Saltar e ir a montar' : 'A montar'}</button>
+    </div>
+    <section class="tarea" aria-live="polite">
+      <p class="nota">${i + 1} de ${T.length}${t.tiempo ? `, unos ${esc(t.tiempo)}` : ''}</p>
+      <h2>${esc(t.titulo)}</h2>
+      ${t.usa.length ? `<div class="usa"><span>Usas</span>${t.usa.map((u) => `<span class="chip-usa">${esc(u)}</span>`).join('')}</div>` : ''}
+      <ol class="pasos-tarea">${t.pasos.map((x) => `<li>${md(x).replace(/^<p>|<\/p>$/g, '')}</li>`).join('')}</ol>
+      ${t.truco ? `<div class="truco"><span data-dudu="hablar"></span><p><b>Truco:</b> ${esc(t.truco)}</p></div>` : ''}
+      <div class="fila pie">
+        ${i > 0 ? '<button type="button" class="secundario grande" data-tarea-mov="-1">Anterior</button>' : ''}
+        <button type="button" class="primario grande" data-tarea-hecha>${cierra ? 'Hecho: a montar' : 'Hecho, siguiente'}</button>
+      </div>
+    </section></div>`;
+  pintarDudus(el);
+}
+function tareaHecha() {
+  const T = actual.guia.preparacion, pr = actual.prep;
+  const i = Math.min(pr.sel, T.length - 1);
+  pr.hechas = [...new Set([...pr.hechas, i])];
+  if (pr.hechas.length >= T.length) return completar('prepara', 'guia');
+  pr.sel = [...T.keys()].find((j) => j > i && !pr.hechas.includes(j)) ?? [...T.keys()].find((j) => !pr.hechas.includes(j));
+  guardar();
+  pintarPantalla();
+}
+
+// Fase 4: pruebas del resultado; si una falla, Dudu da las causas de más a menos probable
+function panelPrueba() {
+  const P = actual.guia.pruebas, { sel, res } = actual.prueba;
+  if (!P.length) return `<div class="cab-dudu"><span data-dudu="pensar"></span><h1>Esta guía no trae pruebas</h1></div><p class="intro">Dudu puede prepararte las pruebas para comprobar que todo funciona.</p>
+    <div class="pie-panel"><button type="button" class="amarillo" data-enviar="Añade a la guía la sección pruebas: pruebas del resultado terminado, cada una con qué hacer, qué debe pasar y sus causas si falla.">Pedírselas a Dudu</button></div>`;
+  if (pruebasOk()) return `<div class="fin-pruebas"><span data-dudu="contento" data-nombre="Dudu celebra que funciona"></span><h1>¡Funciona!</h1>
+    <p>Has pasado las ${P.length} pruebas: tu proyecto está terminado y funciona.</p>
+    <div class="fila"><a class="primario grande" href="#/">Crear otra cosa</a><button type="button" class="secundario grande" data-repetir>Repetir las pruebas</button></div></div>`;
+  const t = P[sel];
+  if (res[sel] === 'mal') return `<div class="cab-dudu"><span data-dudu="preocupado"></span><div><p class="nota">${esc(t.titulo)}</p><h1>Lo arreglamos juntos</h1></div></div>
+    <p class="intro">Mira estas causas en orden, de la más probable a la menos.</p>
+    <ol class="causas">${t.causas.map((c, i) => `<li><b>${i + 1}. ${esc(c.causa)}</b>${c.mira ? `<span><b>Mira:</b> ${esc(c.mira)}</span>` : ''}${c.arregla ? `<span><b>Arréglalo:</b> ${esc(c.arregla)}</span>` : ''}</li>`).join('')}</ol>
+    <div class="pie-panel"><button type="button" class="amarillo grande" data-reintentar>Ya está, probar otra vez</button>
+    <button type="button" class="secundario" data-enviar="La prueba «${esc(t.titulo)}» no me sale: ${esc(t.debe.toLowerCase())} no pasa. Ayúdame a encontrar la causa.">Preguntar a Dudu</button></div>`;
+  return `<p class="nota">Prueba ${sel + 1} de ${P.length}</p><h1>${esc(t.titulo)}</h1>
+    ${t.haz ? `<div class="bloque-prueba"><b>Haz esto</b><p>${esc(t.haz)}</p></div>` : ''}
+    <div class="bloque-prueba debe"><b>Debe pasar esto</b><p>${esc(t.debe)}</p></div>
+    <div class="pie-panel"><p class="pregunta">¿Ha pasado eso?</p><div class="si-no"><button type="button" class="si" data-prueba="bien">Sí</button><button type="button" class="no" data-prueba="mal">No</button></div></div>`;
+}
+function resultadoPrueba(r) {
+  const P = actual.guia.pruebas, pr = actual.prueba;
+  pr.res = { ...pr.res, [pr.sel]: r };
+  if (r === 'bien') pr.sel = P.findIndex((x, i) => pr.res[i] !== 'bien') < 0 ? pr.sel : P.findIndex((x, i) => pr.res[i] !== 'bien');
+  if (pruebasOk()) actual.listas = [...new Set([...actual.listas, 'prueba'])];
+  guardar();
+  pintarPantalla();
 }
 
 // ---------- Lo que necesitas ----------
@@ -567,7 +714,7 @@ function abrirTodo() {
     <div class="datos">${g.dificultad ? `<div><span>Dificultad</span><b>${esc(g.dificultad)}</b></div>` : ''}${g.tiempo ? `<div><span>Tiempo</span><b>${esc(g.tiempo)}</b></div>` : ''}<div><span>${esc(NIVELES[nivel()])}</span><b>${eur(total)}</b></div></div>
     <ul class="menu-proyecto">
       <li><button type="button" data-ir="funciona"><b>¿Funcionará?</b><small>${v.pasos.length ? `${v.pasos.length} comprobaciones` : 'Cómo funciona'}</small></button></li>
-      <li><button type="button" data-ir="compra"><b>Lo que necesitas</b><small>${g.materiales.length} materiales y ${g.herramientas.length} herramientas</small></button></li>
+      <li><button type="button" data-ir="reune"><b>Lo que necesitas</b><small>${g.materiales.length} materiales y ${g.herramientas.length} herramientas</small></button></li>
       <li><button type="button" data-ir="compra" data-tab="tiendas"><b>Dónde comprarlo</b><small>${g.proveedores.length} tiendas</small></button></li>
       <li><button type="button" data-ir="fallos"><b>Algo no va bien</b><small>${g.modelo3d.fallos.length} fallos posibles</small></button></li>
     </ul>
@@ -604,6 +751,15 @@ document.addEventListener('click', (e) => {
   if ('reparar' in d) { falloActivo = null; aviso('¡Bien! Si vuelve a pasar, cuéntaselo a Dudu.'); return pintarPantalla(); }
   if (d.abrir) { abiertos.has(d.abrir) ? abiertos.delete(d.abrir) : abiertos.add(d.abrir); pintarCompra(); return $(`[data-abrir="${CSS.escape(d.abrir)}"]`)?.focus(); }
   if ('copiarLista' in d) return copiar(b, textoListaCompra());
+  if (d.marca != null) { actual.tengo = tengo({ nombre: d.marca }) ? actual.tengo.filter((n) => n !== d.marca) : [...actual.tengo, d.marca]; guardar(); pintarReune(); pintarFases(); return $(`[data-marca="${CSS.escape(d.marca)}"]`)?.focus(); }
+  if (d.completa) return completar(d.completa, d.destino);
+  if (d.tarea) { actual.prep.sel = Number(d.tarea); guardar(); return pintarPrepara(); }
+  if (d.tareaMov) { actual.prep.sel = Math.max(0, actual.prep.sel + Number(d.tareaMov)); return pintarPrepara(); }
+  if ('tareaHecha' in d) return tareaHecha();
+  if (d.testigo) { actual.prueba.sel = Number(d.testigo); return pintarPantalla(); }
+  if (d.prueba) return resultadoPrueba(d.prueba);
+  if ('reintentar' in d) { delete actual.prueba.res[actual.prueba.sel]; guardar(); return pintarPantalla(); }
+  if ('repetir' in d) { actual.prueba = { sel: 0, res: {} }; actual.listas = actual.listas.filter((x) => x !== 'prueba'); guardar(); return pintarPantalla(); }
   if (d.enviar) { abrirChat(); return enviarChat(d.enviar); }
   if (d.escribir) { abrirChat(); return escribirEnChat(d.escribir); }
 });
@@ -692,17 +848,21 @@ const formAj = $('#form-ajustes');
 function pintarIA() { $$('[data-ia-nombre]').forEach((b) => { b.textContent = PROVEEDORES[ajustes.proveedor]?.nombre ?? 'Manual'; }); }
 function pintarCamposAjustes() {
   const id = borrador.proveedor, prov = PROVEEDORES[id];
+  const mini = id === 'minipc';
   $('#campos-api').hidden = id === 'manual';
   if (id === 'manual') return;
+  $('#aj-clave').closest('label').hidden = $('#aj-donde').hidden = mini;
+  $('#aj-mini-nota').hidden = !mini;
+  $('#aj-base-txt').textContent = mini ? 'Dirección del mini PC' : 'URL base';
   $('#aj-clave').value = borrador.claves[id] ?? '';
   $('#aj-clave').placeholder = id === 'openai' ? 'Vacía si usas Ollama en tu ordenador' : '';
   $('#aj-modelo').value = borrador.modelos[id] || prov.modelo;
   $('#aj-donde').href = prov.clave;
-  $('#campo-base').hidden = id !== 'openai';
-  $('#aj-base').value = borrador.base;
+  $('#campo-base').hidden = id !== 'openai' && !mini;
+  $('#aj-base').value = mini ? borrador.baseMini || PROVEEDORES.minipc.base : borrador.base;
   $('#aj-buscar').checked = borrador.buscar;
   $('#aj-buscar').disabled = !prov.busqueda;
-  $('#aj-buscar-nota').textContent = { claude: 'Cuesta unos céntimos más por guía, pero los precios y tiendas son reales y salen sus fuentes.', gemini: 'Necesita una cuenta de pago en Gemini: con la clave gratuita déjalo desactivado.', openai: 'No disponible con este proveedor.' }[id];
+  $('#aj-buscar-nota').textContent = { claude: 'Cuesta unos céntimos más por guía, pero los precios y tiendas son reales y salen sus fuentes.', gemini: 'Necesita una cuenta de pago en Gemini: con la clave gratuita déjalo desactivado.' }[id] ?? 'No disponible con este proveedor.';
   $('#aj-modelos').innerHTML = '';
   $('#aj-estado').textContent = '';
 }
@@ -718,7 +878,7 @@ formAj.addEventListener('input', (e) => {
   const id = borrador.proveedor;
   if (e.target.id === 'aj-clave') borrador.claves[id] = e.target.value.trim();
   if (e.target.id === 'aj-modelo') borrador.modelos[id] = e.target.value.trim();
-  if (e.target.id === 'aj-base') borrador.base = e.target.value.trim();
+  if (e.target.id === 'aj-base') borrador[id === 'minipc' ? 'baseMini' : 'base'] = e.target.value.trim();
   if (e.target.id === 'aj-buscar') borrador.buscar = e.target.checked;
 });
 $('#aj-cargar').addEventListener('click', async () => {
@@ -757,3 +917,4 @@ $('#lista-proyectos').addEventListener('click', (e) => {
 
 pintarDudus();
 ruta();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {}); // instalable y sin conexión

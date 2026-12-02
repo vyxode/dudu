@@ -5,8 +5,12 @@ export const PROVEEDORES = {
   claude: { nombre: 'Claude (API de Anthropic)', modelo: 'claude-haiku-5-5', clave: 'https://platform.claude.com/settings/keys', busqueda: true },
   gemini: { nombre: 'Gemini (gratis)', modelo: 'gemini-3.8-flash', clave: 'https://aistudio.google.com/apikey', busqueda: true },
   openai: { nombre: 'OpenAI o compatible', modelo: 'gpt-5.4-mini', clave: 'https://platform.openai.com/api-keys', busqueda: false, base: 'https://api.openai.com/v1' },
+  minipc: { nombre: 'Mi mini PC', modelo: 'qwen3:8b', clave: '', busqueda: false, base: 'http://minipc.local:11434/v1' }, // Ollama en casa, sin clave
   manual: { nombre: 'Manual con tu chat', modelo: '', busqueda: false },
 };
+
+/** URL del servidor compatible con OpenAI: la que se puso en Ajustes o, para el mini PC, su dirección en casa. */
+const baseDe = (a) => (a.proveedor === 'minipc' ? a.baseMini || PROVEEDORES.minipc.base : a.base);
 
 async function pedir(url, opciones) {
   let r;
@@ -80,9 +84,9 @@ export function textoManual({ system, messages }) {
 export async function preguntar(ajustes, paquete, { signal, manual } = {}) {
   const id = ajustes.proveedor;
   if (id === 'manual') return { texto: await manual(textoManual(paquete)), fuentes: [] };
-  const cfg = { clave: ajustes.claves?.[id] ?? '', modelo: ajustes.modelos?.[id] || PROVEEDORES[id].modelo, buscar: ajustes.buscar && PROVEEDORES[id].busqueda, base: ajustes.base };
-  if (!cfg.clave && id !== 'openai') throw new Error('Falta tu clave de IA. Ábrela en Ajustes o usa el modo manual con tu chat.');
-  const fn = { claude, gemini, openai }[id];
+  const cfg = { clave: ajustes.claves?.[id] ?? '', modelo: ajustes.modelos?.[id] || PROVEEDORES[id].modelo, buscar: ajustes.buscar && PROVEEDORES[id].busqueda, base: baseDe(ajustes) };
+  if (!cfg.clave && !['openai', 'minipc'].includes(id)) throw new Error('Falta tu clave de IA. Ábrela en Ajustes o usa el modo manual con tu chat.');
+  const fn = { claude, gemini, openai, minipc: openai }[id];
   if (!fn) throw new Error('Proveedor de IA desconocido. Revisa los Ajustes.');
   return fn(cfg, paquete, signal);
 }
@@ -98,8 +102,8 @@ export async function listarModelos(ajustes) {
     const d = await pedir('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': clave } });
     return d.models.filter((m) => m.supportedGenerationMethods?.includes('generateContent')).map((m) => m.name.replace(/^models\//, ''));
   }
-  if (id === 'openai') {
-    const base = (ajustes.base || PROVEEDORES.openai.base).replace(/\/+$/, '');
+  if (id === 'openai' || id === 'minipc') {
+    const base = (baseDe(ajustes) || PROVEEDORES.openai.base).replace(/\/+$/, '');
     const d = await pedir(`${base}/models`, { headers: clave ? { authorization: `Bearer ${clave}` } : {} });
     return d.data.map((m) => m.id).sort();
   }

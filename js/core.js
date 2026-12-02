@@ -8,6 +8,16 @@ const EFECTOS = ['vibrar', 'soltarse', 'romperse', 'atascarse', 'sobrecalentar',
 const FLUJOS = ['agua', 'aire', 'electricidad', 'calor', 'datos'];
 const NIVELES = ['barato', 'equilibrado', 'calidad'];
 const EXTREMOS = ['ninguno', 'dupont', 'pata', 'microusb', 'usbc', 'soldadura', 'borne'];
+/** Piezas genéricas que dibuja js/piezas.js y qué significan sus medidas en cm (lo lee también el prompt de la IA). */
+export const GENERICAS = {
+  tornillo: '[diámetro, largo] p. ej. [0.4, 3]', taco: '[diámetro, largo] p. ej. [0.8, 4]', tuerca: '[métrica] p. ej. [0.6] para M6', arandela: '[métrica]',
+  bisagra: '[alto, ancho abierto] bisagra de libro', bisagra_cazoleta: '[diámetro de la cazoleta] de mueble, p. ej. [3.5]', escuadra: '[lado, ancho]',
+  tirador: '[distancia entre tornillos] p. ej. [12.8]', pomo: '[radio]', rueda: '[radio, ancho]',
+  motor_dc: '[radio, largo] motor de continua', servo: 'microservo SG90 (sin medidas)', pila: '[radio, largo] 18650 = [0.9, 6.5], AA = [0.7, 5]',
+  led: '[radio] LED de 5 mm = [0.25]; su color es el de la luz', pulsador: '[lado] 6 mm = [0.6]', potenciometro: '[radio]', interruptor: '[ancho, largo] de balancín',
+  ventilador: '[lado, grosor]', zumbador: '[radio]',
+};
+
 const ANCLA = /^[a-z0-9_]{1,40}:[\w+-]{1,20}$/i; // "pieza:ancla", p. ej. "protoboard:a14" o "esp32:usb"
 
 /** Extrae el primer objeto JSON de un texto (admite ```json, texto alrededor y comas finales). */
@@ -70,8 +80,19 @@ export function normalizarGuia(g = {}) {
     pasos,
     inconvenientes: lista(g.inconvenientes).map((i) => ({ problema: texto(i.problema), probabilidad: enum_(i.probabilidad, ['baja', 'media', 'alta'], 'media'), prevencion: texto(i.prevencion), solucion: texto(i.solucion) })),
     seguridad: lista(g.seguridad).map(texto), mantenimiento: lista(g.mantenimiento).map(texto),
+    preparacion: lista(g.preparacion).map((t) => ({ // fase 2: lo que se deja listo antes de montar
+      titulo: texto(t.titulo), tiempo: texto(t.tiempo), usa: lista(t.usa).map(texto), pasos: lista(t.pasos).map(texto).filter(Boolean), truco: texto(t.truco),
+    })).filter((t) => t.titulo && t.pasos.length),
     modelo3d: normalizarModelo(g.modelo3d, pasos.length),
   };
+  guia.pruebas = lista(g.pruebas).map((t) => ({ // fase 4: pruebas del resultado; cada causa dice qué mirar y cómo arreglarlo
+    titulo: texto(t.titulo), corto: texto(t.corto) || texto(t.titulo).split(' ').slice(0, 2).join(' '), haz: texto(t.haz), debe: texto(t.debe),
+    causas: lista(t.causas).map((c) => ({ causa: texto(c.causa), mira: texto(c.mira), arregla: texto(c.arregla) })).filter((c) => c.causa),
+  })).filter((t) => t.titulo && t.debe);
+  if (!guia.pruebas.length) { // guías antiguas: las pruebas salen de la comprobación y los fallos
+    const fs = guia.modelo3d.fallos.map((f) => ({ causa: f.nombre, mira: f.causa, arregla: f.solucion }));
+    guia.pruebas = guia.modelo3d.verificacion.pasos.filter((p) => p.comprobacion).map((p) => ({ titulo: p.titulo, corto: p.titulo.split(' ').slice(0, 2).join(' '), haz: p.comprobacion, debe: p.dato || p.explicacion, causas: fs }));
+  }
   if (guia.materiales.some((m) => Object.keys(m.opciones).length)) { // con opciones por nivel, el presupuesto sale de ellas: siempre cuadra con lo que se recomienda
     guia.presupuesto.escenarios = NIVELES.map((nivel) => {
       const porTienda = new Map();
@@ -100,7 +121,8 @@ export function normalizarModelo(m = {}, numPasos = 0) {
       pos: vec3(p.pos), rot: vec3(p.rot), color: color(p.color, COLOR_MATERIAL[material]),
       paso: Math.max(1, Math.min(Math.round(num(p.paso, 1)), numPasos || Infinity)),
     };
-    if (/^[a-z0-9_]{2,40}$/.test(p.modelo)) pieza.modelo = p.modelo; // componente real del catálogo (modelos/<nombre>.glb)
+    if (/^[a-z0-9_]{2,40}$/.test(p.modelo)) pieza.modelo = p.modelo; // componente real del catálogo (modelos/<nombre>.glb) o pieza genérica
+    if (GENERICAS[pieza.modelo]) pieza.medidas = lista(p.medidas).map(Number).filter((x) => x > 0 && x < 1e4).slice(0, 3); // cada pieza genérica pone sus propias medidas por defecto
     // anclar: [ancla propia, "pieza:ancla"]: coloca la pieza para que esos dos puntos coincidan (p. ej. un pin en su agujero)
     if (pieza.modelo && /^[\w+-]{1,20}$/.test(lista(p.anclar)[0]) && ANCLA.test(lista(p.anclar)[1])) pieza.anclar = p.anclar.slice(0, 2);
     if (forma === 'tubo') { // cables y tuberías: siguen una ruta de puntos [x, y, z] o anclas "pieza:ancla"; su "pos" es el centro de la ruta

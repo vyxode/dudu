@@ -2132,5 +2132,185 @@
     "prevencion": "La soldadura debe quedar brillante y en forma de volcán."
    }
   ]
- }
+ },
+ "preparacion": [
+  {
+   "titulo": "Comprueba el ESP32 con el ordenador",
+   "tiempo": "10 min",
+   "usa": [
+    "Placa ESP32",
+    "Cable micro-USB",
+    "Ordenador"
+   ],
+   "pasos": [
+    "Conecta el ESP32 al ordenador con el cable micro-USB.",
+    "Debe encenderse el LED rojo de la placa y sonar el aviso de dispositivo nuevo.",
+    "Abre Arduino IDE y carga el ejemplo Blink: el LED azul debe parpadear."
+   ],
+   "truco": "Si no aparece, prueba otro cable: muchos micro-USB solo cargan y no pasan datos."
+  },
+  {
+   "titulo": "Mide las resistencias",
+   "tiempo": "5 min",
+   "usa": [
+    "Multímetro",
+    "Resistencias"
+   ],
+   "pasos": [
+    "Pon el multímetro en la posición de Ω (escala de 20 kΩ).",
+    "Toca una pata con cada punta: una marca unos 220 Ω y la otra unos 10 kΩ.",
+    "Pega un trozo de cinta con su valor a cada una."
+   ],
+   "truco": "Las bandas también lo dicen: rojo, rojo, marrón es 220 Ω; marrón, negro, naranja es 10 kΩ."
+  },
+  {
+   "titulo": "Dobla las patas de las resistencias",
+   "tiempo": "3 min",
+   "usa": [
+    "Alicates de corte",
+    "Resistencias"
+   ],
+   "pasos": [
+    "Dobla cada pata en ángulo recto, pegada al cuerpo.",
+    "Deja 10 mm entre patas: justo 4 agujeros de la protoboard.",
+    "Corta las puntas para que queden de 8 mm."
+   ],
+   "truco": "Las patas cortadas salen disparadas: tápalas con el dedo al cortar."
+  },
+  {
+   "titulo": "Corta la tira LED a 20 cm",
+   "tiempo": "5 min",
+   "usa": [
+    "Tira LED",
+    "Alicates de corte"
+   ],
+   "pasos": [
+    "Busca las marcas de tijera con cuatro puntos de cobre.",
+    "Cuenta hasta la marca más cercana a 20 cm.",
+    "Corta justo por la línea, sin tocar los LED."
+   ],
+   "truco": "Si cortas fuera de la marca, ese tramo deja de encender."
+  },
+  {
+   "titulo": "Suelda los cables a la tira",
+   "tiempo": "15 min",
+   "usa": [
+    "Soldador",
+    "Pelacables",
+    "Cable rojo y negro"
+   ],
+   "pasos": [
+    "Pela 5 mm de la punta del cable rojo y del negro.",
+    "Pon un poco de estaño en los puntos + y − de la tira.",
+    "Apoya cada cable en su punto y caliéntalo 2 segundos: rojo en +, negro en −."
+   ],
+   "truco": "Soldador a 330 °C. Si el estaño hace bola y no brilla, calienta un segundo más."
+  },
+  {
+   "titulo": "Ajusta el sensor PIR",
+   "tiempo": "3 min",
+   "usa": [
+    "Sensor PIR",
+    "Destornillador plano"
+   ],
+   "pasos": [
+    "Dale la vuelta al sensor: tiene dos tornillos naranjas.",
+    "El de tiempo (Tx), del todo a la izquierda: así el programa decide cuánto dura la luz.",
+    "El de sensibilidad (Sx), a la mitad."
+   ],
+   "truco": "Gíralos sin forzar: solo dan unos tres cuartos de vuelta."
+  }
+ ],
+ "pruebas": [
+  {
+   "titulo": "Enchúfala",
+   "corto": "Enciende",
+   "haz": "Conecta el cargador USB-C al módulo de bornes.",
+   "debe": "Se enciende el LED rojo del ESP32. Nada huele a quemado ni se calienta.",
+   "causas": [
+    {
+     "causa": "El cargador o el cable no dan corriente",
+     "mira": "Prueba el cargador con tu móvil.",
+     "arregla": "Usa un cargador USB-C de 5 V y 3 A."
+    },
+    {
+     "causa": "Los raíles + y − están al revés",
+     "mira": "El cable rojo del módulo debe ir al raíl rojo (+).",
+     "arregla": "Desenchufa y cámbialos de sitio."
+    }
+   ]
+  },
+  {
+   "titulo": "Pasa la mano delante del sensor",
+   "corto": "Detecta",
+   "haz": "Espera 1 minuto a que el sensor se calibre y pasa la mano a un metro.",
+   "debe": "La luz se enciende al momento.",
+   "causas": [
+    {
+     "causa": "El cable de OUT no llega a su pin del ESP32",
+     "mira": "Sigue el cable desde OUT del sensor hasta el ESP32.",
+     "arregla": "Pínchalo en la fila del pin que usa el programa."
+    },
+    {
+     "causa": "El programa no se cargó",
+     "mira": "En Arduino IDE debe poner «Subido».",
+     "arregla": "Vuelve a cargarlo con el botón BOOT pulsado."
+    }
+   ]
+  },
+  {
+   "titulo": "Quédate quieto 30 segundos",
+   "corto": "Se apaga",
+   "haz": "Sal del alcance del sensor o no te muevas.",
+   "debe": "La luz baja poco a poco hasta apagarse.",
+   "causas": [
+    {
+     "causa": "El tornillo de tiempo del sensor está alto",
+     "mira": "El tornillo Tx debe estar del todo a la izquierda.",
+     "arregla": "Gíralo a la izquierda hasta el tope."
+    },
+    {
+     "causa": "Una corriente de aire caliente lo dispara",
+     "mira": "Aleja el sensor de radiadores y ventanas.",
+     "arregla": "Baja un poco la sensibilidad (Sx)."
+    }
+   ]
+  },
+  {
+   "titulo": "Déjala encendida 10 minutos",
+   "corto": "Temperatura",
+   "haz": "Con la luz encendida, toca con cuidado el MOSFET y los cables.",
+   "debe": "El MOSFET está tibio y los cables, fríos.",
+   "causas": [
+    {
+     "causa": "El MOSFET no es de nivel lógico",
+     "mira": "Debe poner IRLZ44N, con la L.",
+     "arregla": "Cámbialo por un IRLZ44N o un AO3400."
+    },
+    {
+     "causa": "Los 5 V de la tira pasan por la protoboard",
+     "mira": "El cable rojo de la tira debe ir directo al módulo de bornes.",
+     "arregla": "Llévalo con cable de 0,5 mm², sin pasar por la protoboard."
+    }
+   ]
+  },
+  {
+   "titulo": "Mueve los cables con cuidado",
+   "corto": "Sin parpadeos",
+   "haz": "Con la luz encendida, toca uno a uno los cables y la tira.",
+   "debe": "La luz no parpadea ni se apaga.",
+   "causas": [
+    {
+     "causa": "Soldadura fría en la tira",
+     "mira": "El estaño debe brillar y cubrir el punto.",
+     "arregla": "Vuelve a soldar con el soldador a 330 °C."
+    },
+    {
+     "causa": "Un cable mal pinchado",
+     "mira": "Empuja cada cable hasta que no se vea el metal.",
+     "arregla": "Cámbialo o pínchalo en otro agujero de la misma columna."
+    }
+   ]
+  }
+ ]
 }

@@ -176,3 +176,36 @@ test('opcion() cae al nivel equilibrado o al dato general', async () => {
   assert.equal(opcion({ opciones: { equilibrado: { producto: 'E' } } }, 'calidad').producto, 'E');
   assert.deepEqual(opcion({ nombre: 'N', precio: 2, opciones: {} }, 'barato'), { producto: 'N', proveedor: '', precio: 2, por_que: '' });
 });
+
+test('las fases: preparación y pruebas se sanean y las guías antiguas sacan pruebas de la comprobación', () => {
+  const g = normalizarGuia({
+    pasos: [{ titulo: 'a' }],
+    preparacion: [{ titulo: 'Corta', tiempo: '5 min', usa: ['Sierra'], pasos: ['Mide', ''], truco: 't' }, { titulo: 'Sin pasos' }],
+    pruebas: [{ titulo: 'Enciende', haz: 'Enchufa', debe: 'Luz', causas: [{ causa: 'Cable', mira: 'm', arregla: 'a' }, { mira: 'sin causa' }] }, { titulo: 'Sin debe' }],
+  });
+  assert.deepEqual(g.preparacion, [{ titulo: 'Corta', tiempo: '5 min', usa: ['Sierra'], pasos: ['Mide'], truco: 't' }]);
+  assert.equal(g.pruebas.length, 1);
+  assert.equal(g.pruebas[0].corto, 'Enciende');
+  assert.equal(g.pruebas[0].causas.length, 1);
+  const vieja = normalizarGuia({ pasos: [{ titulo: 'a' }], modelo3d: { piezas: [{ id: 'x', forma: 'caja' }], verificacion: { pasos: [{ titulo: 'La fuente da energía', dato: '5 V', comprobacion: 'Mide con el multímetro', piezas: ['x'] }] }, fallos: [{ nombre: 'Fuente débil', causa: 'c', solucion: 's', piezas: ['x'] }] } });
+  assert.deepEqual(vieja.pruebas, [{ titulo: 'La fuente da energía', corto: 'La fuente', haz: 'Mide con el multímetro', debe: '5 V', causas: [{ causa: 'Fuente débil', mira: 'c', arregla: 's' }] }]);
+});
+
+test('las piezas genéricas guardan sus propias medidas y el prompt las enseña', () => {
+  const m = normalizarModelo({ piezas: [{ id: 't', forma: 'caja', modelo: 'tornillo', medidas: [0.4, 3] }, { id: 's', modelo: 'servo' }] }, 1);
+  assert.deepEqual(m.piezas[0].medidas, [0.4, 3]);
+  assert.deepEqual(m.piezas[1].medidas, [], 'sin medidas: la pieza pone las suyas, no 10 cm');
+  const s = promptGuia('x', {}).system;
+  assert.match(s, /bisagra_cazoleta: \[diámetro/);
+  assert.match(s, /"preparacion"/);
+  assert.match(s, /"pruebas"/);
+});
+
+test('el mini PC no pide clave y usa su dirección', async () => {
+  let url;
+  globalThis.fetch = async (u) => { url = u; return { ok: true, json: async () => ({ choices: [{ message: { content: '{}' } }] }) }; };
+  await preguntar({ proveedor: 'minipc', claves: {}, modelos: {}, baseMini: 'http://192.168.1.50:11434/v1' }, { system: 's', messages: [], json: true });
+  assert.equal(url, 'http://192.168.1.50:11434/v1/chat/completions');
+  await preguntar({ proveedor: 'minipc', claves: {}, modelos: {} }, { system: 's', messages: [], json: true });
+  assert.equal(url, 'http://minipc.local:11434/v1/chat/completions');
+});

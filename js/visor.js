@@ -14,6 +14,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { generica } from './piezas.js';
+import { GENERICAS } from './core.js';
 
 const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), modelos = {};
 const cargarModelo = (n) => (modelos[n] ??= cargador.loadAsync(`modelos/${n}.glb`).then((g) => g.scene).catch(() => null));
@@ -148,13 +150,18 @@ function uvCaja(geo, escala) { // proyección en caja: la textura tiene el mismo
   return geo;
 }
 const fisico = (o) => new THREE.MeshPhysicalMaterial(o);
+const ESPECIES = [[/nogal/i, [150, 104, 72]], [/roble/i, [205, 165, 115]], [/cerezo|caoba/i, [190, 120, 85]], [/teca|iroko/i, [190, 140, 90]], [/pino|palet/i, [238, 208, 152]], [/haya|contrachapado|abedul/i, [228, 200, 158]]]; // tono claro de cada madera (RGB)
 function material(p) {
   const base = { color: p.color }, [a, b, c] = p.medidas;
   switch (p.material) {
     case 'metal': return fisico({ ...base, metalness: 1, roughness: 1, roughnessMap: cepillado(p.forma !== 'cilindro'), envMapIntensity: 0.8 });
     case 'madera': {
+      if (/mdf|aglomerado|dm\b/i.test(p.nombre)) return fisico({ ...base, color: '#b8946a', roughness: 0.85, map: moteado() });
+      if (/melamina|lacad/i.test(p.nombre)) return fisico({ ...base, roughness: 0.35, clearcoat: 0.3, clearcoatRoughness: 0.4 });
       const cara = fisico({ ...base, color: '#ffffff', ...madera(), roughness: 1, sheen: 0.2, sheenRoughness: 0.8, sheenColor: '#ffe3bf', clearcoat: 0.22, clearcoatRoughness: 0.5 }); // barniz satinado
-      cara.color.set(p.color).lerp(C.blanco, 0.85); // el color de la IA solo tiñe un poco la veta real
+      const especie = ESPECIES.find(([re]) => re.test(p.nombre))?.[1];
+      if (especie) cara.color.setRGB(...especie.map((v, i) => Math.min(1, v / [228, 200, 158][i])), THREE.SRGBColorSpace); // tono de la especie sobre la veta
+      else cara.color.set(p.color).lerp(C.blanco, 0.85); // sin especie, el color de la IA solo tiñe un poco la veta real
       if (p.forma !== 'caja' || b > 0.25 * Math.min(a, c)) return cara;
       const canto = fisico({ ...base, color: '#ffffff', ...contrachapado(), roughness: 0.8 });
       return [canto, canto, cara, cara, canto, canto]; // tablero: cantos con sus capas
@@ -316,7 +323,7 @@ const rotular = (o, titulo, dato = '') => {
 export async function crearVisor(contenedor, modelo, { alPulsarPieza } = {}) {
   const [cat, reales] = await Promise.all([
     leerCatalogo(),
-    Promise.all([...new Set(modelo.piezas.map((p) => p.modelo).filter(Boolean))].map(async (n) => [n, await cargarModelo(n)])).then(Object.fromEntries),
+    Promise.all([...new Set(modelo.piezas.map((p) => p.modelo).filter((n) => n && !GENERICAS[n]))].map(async (n) => [n, await cargarModelo(n)])).then(Object.fromEntries),
   ]);
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -352,7 +359,7 @@ export async function crearVisor(contenedor, modelo, { alPulsarPieza } = {}) {
   for (const pz of piezas) {
     const { p } = pz;
     if (p.forma === 'tubo') continue;
-    const real = p.modelo && reales[p.modelo];
+    const real = p.modelo && (reales[p.modelo] ?? generica(p));
     let mesh, mats;
     if (real) { // componente real: materiales propios para poder resaltarlo o hacerlo transparente
       mesh = real.clone(true); mats = [];
@@ -565,11 +572,12 @@ export async function crearVisor(contenedor, modelo, { alPulsarPieza } = {}) {
 
   const camara = new THREE.PerspectiveCamera(36, 1, radio / 100, radio * 100);
   const controles = new OrbitControls(camara, renderer.domElement);
-  Object.assign(controles, { enableDamping: true, maxPolarAngle: Math.PI * 0.48, minDistance: radio * 0.12, maxDistance: radio * 6, autoRotate: !reducido, autoRotateSpeed: 0.45 });
-  renderer.domElement.addEventListener('pointerdown', () => { controles.autoRotate = false; vuelo = null; });
-  controles.addEventListener('start', () => { dirVista = null; }); // si giras tú, la vista pasa a ser libre
-  let dirVista = null; // null: libre; si no, como lo ves sentado delante o desde arriba
-  const VISTAS = { natural: new V3(0.28, 0.95, 1).normalize(), arriba: new V3(0, 1, 0.02).normalize() };
+  // Sin mover la cámara a mano: tres cámaras fijas que siguen lo que toca hacer (más claro para quien empieza)
+  Object.assign(controles, { enableDamping: true, enableRotate: false, enableZoom: false, enablePan: false, autoRotate: false });
+  const DIRS = { lado: new V3(0.28, 0.95, 1).normalize(), arriba: new V3(0, 1, 0.02).normalize(), cerca: new V3(0.45, 0.75, 1).normalize(), todo: new V3(0.9, 0.7, 1.25).normalize() };
+  const electronica = modelo.piezas.some((p) => p.modelo && cat[p.modelo]); // con protoboard y pines, mirar desde arriba casa los agujeros
+  const VISTAS = electronica ? [['lado', 'Tu lado'], ['arriba', 'Desde arriba'], ['cerca', 'De cerca']] : [['lado', 'Tu lado'], ['todo', 'Entero'], ['cerca', 'De cerca']];
+  let vistaNombre = 'lado', foco = null, dirVista = DIRS.lado; // foco: lo que enseña la pieza o el paso actual
   const vista = (c, r) => {
     const dist = (r / Math.sin(THREE.MathUtils.degToRad(camara.fov / 2))) * 0.9;
     const dir = dirVista ?? (camara.position.lengthSq() ? camara.position.clone().sub(controles.target).normalize() : new V3(0.9, 0.7, 1.25).normalize());
@@ -581,6 +589,11 @@ export async function crearVisor(contenedor, modelo, { alPulsarPieza } = {}) {
     vuelo = { s0, s1, giro: Math.atan2(Math.sin(s1.theta - s0.theta), Math.cos(s1.theta - s0.theta)), t0: controles.target.clone(), t1: v.t, k: reducido ? 1 : 0 };
   };
   const encuadrar = () => volar(centro, radio);
+  const aplicarVista = () => {
+    dirVista = DIRS[vistaNombre];
+    if (vistaNombre === 'todo' || !foco) return encuadrar();
+    volar(foco.c, vistaNombre === 'cerca' ? Math.max(foco.r * 0.45, radio * 0.05) : foco.r);
+  };
   Object.assign(camara.position, vista(centro, radio).p); controles.target.copy(centro); controles.update();
 
   // Circuitos: brillo alrededor del cable, chispas que circulan (se ven a través de las carcasas) y su etiqueta
@@ -949,15 +962,20 @@ export async function crearVisor(contenedor, modelo, { alPulsarPieza } = {}) {
       const nuevas = a === Infinity ? sec : sec.filter((pz) => pz.orden === a);
       if (!reducido) nuevas.forEach((pz, i) => { pz.anim = -i * 0.3; });
       marcar(a === Infinity ? null : nuevas[0]);
-      if (!nuevas.length) return encuadrar();
-      const b = cajaDe(nuevas.map((pz) => pz.p.id));
-      nuevas.forEach((pz) => pz.agujeros.forEach((x) => x.pos && b.expandByPoint(x.pos)));
-      volar(b.getCenter(new V3()), Math.max(b.getSize(new V3()).length() / 2, radio * (a === Infinity ? 0.28 : 0.16)));
+      foco = null;
+      if (nuevas.length) {
+        const b = cajaDe(nuevas.map((pz) => pz.p.id));
+        nuevas.forEach((pz) => pz.agujeros.forEach((x) => x.pos && b.expandByPoint(x.pos)));
+        foco = { c: b.getCenter(new V3()), r: Math.max(b.getSize(new V3()).length() / 2, radio * (a === Infinity ? 0.28 : 0.16)) };
+      }
+      aplicarVista();
     },
     /** Lo que hay que hacer en el paso n, una acción por pieza: texto con los agujeros exactos. */
     acciones: (n) => secuencia(n).map((pz) => ({ id: pz.p.id, nombre: pz.p.nombre, texto: textoAccion(pz), agujeros: pz.agujeros.map((x) => x.agujero).filter(Boolean) })),
-    /** 'natural' (como lo ves sentado delante), 'arriba' (para casar agujeros) o 'libre'. */
-    setVista(v) { dirVista = VISTAS[v] ?? null; const t = controles.target.clone(); volar(t, camara.position.distanceTo(t) * Math.sin(THREE.MathUtils.degToRad(camara.fov / 2)) / 0.9); },
+    /** Las tres cámaras de este modelo: [clave, nombre]. */
+    vistas: VISTAS,
+    /** 'lado' (como lo ves sentado delante), 'arriba' (para casar agujeros), 'cerca' (la pieza de ahora) o 'todo' (el proyecto entero). */
+    setVista(v) { vistaNombre = v in DIRS ? v : 'lado'; aplicarVista(); },
     setExplosion(si) { explosionObj = si ? 1 : 0; },
     setPausa(si) { pausa = si; },
     /** Sin dibujar mientras no se ve (otra pantalla): no gasta GPU. */

@@ -7,6 +7,8 @@
   <meta name="description" content="Dile a Dudu qué quieres crear y te da el paso a paso, herramientas, materiales, tiendas y presupuesto, y te lo enseña en 3D: montado pieza a pieza, funcionando y fallando.">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/icono-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Funnel+Display:wght@600;700;800&family=Funnel+Sans:wght@400;600;700&display=swap">
@@ -33,57 +35,48 @@
   <!-- Inicio -->
   <main id="inicio">
     <section class="hero" aria-labelledby="titulo-inicio">
-      <div class="hero-cab">
-        <div>
-          <h1 id="titulo-inicio">¿Qué quieres<br>crear?</h1>
-          <p>Electrónica, muebles, un huerto o un PC: Dudu te dice cómo hacerlo paso a paso, qué necesitas, dónde comprarlo y cuánto cuesta. Y te lo enseña en 3D: montado, funcionando y comprobando que funcione.</p>
-        </div>
-        <div class="hero-dudu">
-          <p class="bocadillo" id="bocadillo">¡Hola! Soy Dudu. Tú dime qué quieres crear y yo te enseño cómo.</p>
-          <span id="dudu-inicio" data-dudu="saludar" data-nombre="Dudu, un robot manitas con casco, te saluda"></span>
-        </div>
-      </div>
-
-      <form id="form-consulta" class="form-consulta">
-        <label for="consulta" class="sr">Describe lo que quieres crear</label>
-        <textarea id="consulta" name="consulta" required placeholder="Una lámpara que se encienda sola cuando entro en la habitación"></textarea>
-        <div class="fila-campos">
-          <fieldset>
-            <legend>¿Qué te importa más?</legend>
-            <div class="pildoras">
-              <label><input type="radio" name="prioridad" value="barato"> Lo más barato</label>
-              <label><input type="radio" name="prioridad" value="equilibrado" checked> Equilibrado</label>
-              <label><input type="radio" name="prioridad" value="calidad"> La mejor calidad</label>
-            </div>
-          </fieldset>
-          <div class="campos">
-            <label class="campo">Tu experiencia
-              <select id="nivel" name="nivel">
-                <option value="principiante">Nunca lo he hecho</option>
-                <option value="intermedio">Tengo algo de práctica</option>
-                <option value="experto">Soy profesional</option>
-              </select>
-            </label>
-            <label class="campo">País
-              <input id="pais" name="pais" value="España" list="paises" autocomplete="country-name">
-            </label>
-            <label class="campo">Presupuesto máximo
-              <input id="maximo" name="maximo" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin límite">
-            </label>
+      <form id="form-consulta" class="frase">
+        <label for="consulta" id="titulo-inicio" class="quiero">Quiero crear</label>
+        <input id="consulta" name="consulta" required autocomplete="off" placeholder="una lámpara que se encienda sola al entrar">
+        <fieldset class="linea">
+          <legend class="sr">Cuánto quieres gastar</legend>
+          <span aria-hidden="true">gastando</span>
+          <div class="pildoras">
+            <label><input type="radio" name="prioridad" value="barato"> lo mínimo</label>
+            <label><input type="radio" name="prioridad" value="equilibrado" checked> lo justo</label>
+            <label><input type="radio" name="prioridad" value="calidad"> lo que haga falta</label>
           </div>
-        </div>
+        </fieldset>
+        <p class="linea">
+          <label for="nivel">y</label>
+          <select id="nivel" name="nivel">
+            <option value="principiante">nunca lo he hecho</option>
+            <option value="intermedio">tengo algo de práctica</option>
+            <option value="experto">soy profesional</option>
+          </select>
+        </p>
+        <details class="mas">
+          <summary>Más detalles: país, presupuesto y lo que ya tienes</summary>
+          <div class="campos">
+            <label class="campo">País <input id="pais" name="pais" value="España" list="paises" autocomplete="country-name"></label>
+            <label class="campo">Presupuesto máximo <input id="maximo" name="maximo" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin límite"></label>
+            <label class="campo">Herramientas que ya tienes <input id="tengo" name="tengo" placeholder="Soldador, multímetro, taladro…"></label>
+          </div>
+        </details>
         <datalist id="paises"><option value="España"><option value="México"><option value="Argentina"><option value="Colombia"><option value="Chile"><option value="Perú"><option value="Estados Unidos"></datalist>
         <div class="enviar">
-          <label class="campo">Herramientas que ya tienes
-            <input id="tengo" name="tengo" placeholder="Soldador, multímetro, taladro…">
-          </label>
-          <button type="submit" class="primario grande">Crear mi guía</button>
+          <button type="submit" class="primario grande">Enséñame cómo</button>
+          <p class="ia-actual">Dudu usará <b data-ia-nombre></b>. <button type="button" class="enlace" data-ajustes>Cambiar</button></p>
         </div>
-        <p class="ia-actual">Dudu usará <b data-ia-nombre></b>. <button type="button" class="enlace" data-ajustes>Cambiar</button></p>
       </form>
-
+      <div class="hero-dudu">
+        <p class="bocadillo" id="bocadillo">Escribe lo que sea. Si me falta algo, te pregunto yo.</p>
+        <span id="dudu-inicio" data-dudu="saludar" data-nombre="Dudu, un robot manitas con casco, te saluda"></span>
+      </div>
       <div class="regla" aria-hidden="true"><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span><span>70</span><span>80</span><span>90</span><span>100</span><span>110</span><span>cm</span></div>
     </section>
+
+    <section class="seguir" id="seguir" aria-labelledby="titulo-seguir" hidden></section>
 
     <section class="ideas" aria-labelledby="titulo-ideas">
       <div class="ideas-cab">
@@ -106,6 +99,7 @@
 
   <!-- Proyecto: guía con 3D, ¿funcionará?, fallos y lo que necesitas -->
   <main id="proyecto" hidden>
+    <nav class="fases" id="fases" aria-label="Fases del proyecto"></nav>
     <div class="subbarra" id="subbarra"></div>
     <div class="pestanas" id="pestanas" role="tablist" aria-label="Lo que necesitas" hidden>
       <button type="button" role="tab" id="tab-materiales" aria-controls="lista-compra">Materiales <span></span></button>
@@ -120,6 +114,7 @@
       <div class="panel" id="panel"></div>
     </div>
     <div id="lista-compra" role="tabpanel" hidden></div>
+    <div id="fase" hidden></div>
   </main>
 
   <div class="aviso" id="aviso" role="status"></div>
@@ -160,6 +155,7 @@
       <p class="nota">Dudu necesita una inteligencia artificial para crear las guías. Elige cuál usar:</p>
       <fieldset class="opciones-ia">
         <legend class="sr">Proveedor de IA</legend>
+        <label><input type="radio" name="proveedor" value="minipc"><span><b>Mi mini PC</b><small>La IA de tu casa (Ollama): gratis y privada. Va bien para dudas; las guías largas tardan unos minutos.</small></span></label>
         <label><input type="radio" name="proveedor" value="manual"><span><b>Manual con tu chat</b><small>Gratis con tu cuenta de Claude, ChatGPT o Gemini. Copias la petición y pegas la respuesta.</small></span></label>
         <label><input type="radio" name="proveedor" value="claude"><span><b>Claude</b><small>Con una clave de la API de Anthropic (se paga aparte, solo lo que usas).</small></span></label>
         <label><input type="radio" name="proveedor" value="gemini"><span><b>Gemini</b><small>Con una clave gratuita de Google AI Studio.</small></span></label>
@@ -171,7 +167,8 @@
         <label class="campo-osc">Modelo <input id="aj-modelo" list="aj-modelos" spellcheck="false"></label>
         <datalist id="aj-modelos"></datalist>
         <div class="fila"><button type="button" class="secundario peque" id="aj-cargar">Ver modelos disponibles</button><span class="nota" id="aj-estado" role="status"></span></div>
-        <label class="campo-osc" id="campo-base">URL base <input id="aj-base" type="url" placeholder="https://api.openai.com/v1" spellcheck="false"></label>
+        <label class="campo-osc" id="campo-base"><span id="aj-base-txt">URL base</span> <input id="aj-base" type="url" placeholder="https://api.openai.com/v1" spellcheck="false"></label>
+        <p class="nota" id="aj-mini-nota" hidden>Ábrelo desde el propio mini PC (o tu red de casa): una web con https no puede hablar con una dirección http de tu casa.</p>
         <label class="check"><input type="checkbox" id="aj-buscar"> Buscar precios y tiendas reales en internet</label>
         <p class="nota" id="aj-buscar-nota"></p>
         <p class="nota">La clave se guarda solo en este navegador y se envía directamente a tu proveedor.</p>
