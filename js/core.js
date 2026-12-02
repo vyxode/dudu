@@ -222,20 +222,25 @@ export function urlSegura(u) {
   try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; }
 }
 
-// Buscador de cada tienda: la IA no sabe las URL exactas de los productos y las que inventa dan 404
-const BUSCADORES = {
-  amazon: 'https://www.amazon.es/s?k=', aliexpress: 'https://es.aliexpress.com/wholesale?SearchText=', leroymerlin: 'https://www.leroymerlin.es/search?q=',
-  ebay: 'https://www.ebay.es/sch/i.html?_nkw=', pccomponentes: 'https://www.pccomponentes.com/buscar/?query=', mouser: 'https://www.mouser.es/c/?q=',
-  digikey: 'https://www.digikey.es/es/products/result?keywords=', temu: 'https://www.temu.com/search_result.html?search_key=', mediamarkt: 'https://www.mediamarkt.es/es/search.html?query=',
-};
-/** Enlace para comprar una opción: el que dio la IA tras buscarlo o, si no, la búsqueda del producto en su tienda. */
-export function enlaceCompra(o, proveedores = []) {
-  if (o.url) return o.url;
-  const p = proveedores.find((x) => x.nombre === o.proveedor), host = p?.url ? new URL(p.url).hostname.replace(/^www\./, '') : '';
-  const clave = `${o.proveedor} ${host}`.toLowerCase().replace(/\s+/g, ''), q = encodeURIComponent(o.producto.replace(/\s*\([^)]*\)/g, '')); // lo de entre paréntesis es aclaración, no nombre
-  const k = Object.keys(BUSCADORES).find((b) => clave.includes(b));
-  if (k) return BUSCADORES[k] + q;
-  return `https://www.google.com/search?q=${encodeURIComponent(host ? `${o.producto} site:${host}` : `${o.producto} ${o.proveedor} comprar`)}`;
+// Enlaces de compra: solo fichas de producto; búsquedas, categorías y portadas no valen
+const NO_FICHA = /[?&](k|q|query|search|searchtext|_nkw|keywords|search_key|search_query)=|\/(s|search|buscar|busqueda|wholesale|sch|c|b|categor[ií]as?|category)(\/|$)/i;
+const dominio = (h) => h.replace(/^www\./, '').split('.').slice(-2).join('.'); // shortcut: falla con dominios tipo .co.uk; ampliar si hay tiendas así
+/** Comprobación local: que la URL sea una ficha de producto y de la tienda que dice la guía. */
+export function fichaProducto(u, urlTienda = '') {
+  let x; try { x = new URL(u); } catch { return false; }
+  if (!/^https?:$/.test(x.protocol) || x.pathname.length < 2 || /(^|\.)(google|bing|duckduckgo)\./.test(x.hostname) || NO_FICHA.test(x.pathname + x.search)) return false;
+  try { if (urlTienda && dominio(new URL(urlTienda).hostname) !== dominio(x.hostname)) return false; } catch { /* tienda sin URL válida: no se compara */ }
+  if (/amazon\./.test(x.hostname)) return /\/(dp|gp\/product)\/[A-Z0-9]{10}/i.test(x.pathname);
+  if (/aliexpress\./.test(x.hostname)) return /\/item\/\d+/.test(x.pathname);
+  if (/ebay\./.test(x.hostname)) return /\/itm\/\d+/.test(x.pathname);
+  return true;
+}
+/** Enlaces que la IA ha vuelto a abrir y da por buenos. Si la IA dice qué páginas abrió de verdad (API), además tienen que estar entre ellas. */
+export function enlacesBuenos({ texto, abiertas }, pedidos) {
+  const clave = (u) => { try { const x = new URL(u); return dominio(x.hostname) + x.pathname.replace(/\/+$/, ''); } catch { return ''; } };
+  const vistas = abiertas && new Set(abiertas.map(clave)), pedidas = new Set(pedidos.map((e) => e.url));
+  let d; try { d = leerJSON(texto).datos; } catch { return new Set(); }
+  return new Set(lista(d.enlaces).filter((e) => e?.ok === true && pedidas.has(e.url) && (!vistas || vistas.has(clave(e.url)))).map((e) => e.url));
 }
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

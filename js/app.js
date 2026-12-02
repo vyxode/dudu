@@ -1,7 +1,7 @@
 // Interfaz de Dudu: inicio y las 4 fases de cada proyecto (reúne, prepara, monta con el 3D y pruébalo), chat y ajustes. Todo se guarda en el navegador.
-import { parseJSON, normalizarGuia, totalEscenario, opcion, enlaceCompra, dinero, md, esc } from './core.js';
-import { PROVEEDORES, preguntar, listarModelos } from './ai.js';
-import { promptGuia, promptChat } from './prompts.js';
+import { parseJSON, normalizarGuia, totalEscenario, opcion, fichaProducto, enlacesBuenos, dinero, md, esc } from './core.js';
+import { PROVEEDORES, preguntar, listarModelos, puedeAbrirWeb } from './ai.js';
+import { promptGuia, promptChat, promptEnlaces } from './prompts.js';
 import { dudu } from './mascota.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -72,14 +72,15 @@ async function copiar(boton, texto) {
 const CONSEJOS = ['Midiendo dos veces para cortar una…', 'Buscando las herramientas adecuadas…', 'Comparando tiendas y precios…', 'Eligiendo lo más barato, lo equilibrado y lo mejor…', 'Montando el modelo 3D pieza a pieza…', 'Comprobando que va a funcionar…', 'Pensando en qué puede fallar…'];
 
 let comprobarManual = null, avisado = null; // avisado: respuesta cortada ya avisada (si se insiste, se usa tal cual)
-function pedirManual(texto, { parte, de, comprobar } = {}) {
+function pedirManual(texto, { parte, de, comprobar, nota } = {}) {
   const dlg = $('#dlg-manual');
   $('#manual-peticion').value = texto;
   $('#manual-respuesta').value = '';
   $('#manual-ver').open = false;
   $('#manual-error').hidden = true;
-  $('#manual-parte').hidden = !de;
-  if (de) $('#manual-parte').textContent = `Parte ${parte} de ${de}: la guía es larga y los chats gratuitos cortan las respuestas, así que va por partes.`;
+  $('#manual-parte').hidden = !de && !nota;
+  if (nota) $('#manual-parte').textContent = nota;
+  else if (de) $('#manual-parte').textContent = `Parte ${parte} de ${de}: la guía es larga y los chats gratuitos cortan las respuestas, así que va por partes.`;
   $('#manual-donde').textContent = parte > 1 ? 'Pégala en el MISMO chat de antes, debajo de su última respuesta, y espera a que termine.' : 'Pégala en un chat nuevo y espera a que termine de responder.';
   comprobarManual = comprobar ?? null;
   avisado = null;
@@ -122,6 +123,23 @@ async function llamarIA(paquete, titulo, { conCarga = true } = {}) {
   finally { clearInterval(rotar); if (dlg.open) dlg.close(); }
 }
 
+/** Comprueba los enlaces de compra nuevos y quita los que no llevan directo al producto.
+ * 1.ª: la IA abre la ficha al crear la guía. 2.ª: Dudu mira que sea una ficha de esa tienda. 3.ª: la IA vuelve a abrir cada enlace. */
+async function comprobarEnlaces(guia, previa, conCarga = true) {
+  const ya = new Set(previa ? [...previa.herramientas, ...previa.materiales].flatMap((x) => Object.values(x.opciones).map((o) => o.url)) : []); // ya comprobados antes
+  const ops = [...guia.herramientas, ...guia.materiales].flatMap((x) => Object.values(x.opciones));
+  for (const o of ops) if (o.url && !ya.has(o.url) && !fichaProducto(o.url, guia.proveedores.find((p) => p.nombre === o.proveedor)?.url)) o.url = '';
+  const nuevas = ops.filter((o) => o.url && !ya.has(o.url));
+  if (!nuevas.length) return;
+  let buenas = new Set();
+  if (puedeAbrirWeb(ajustes)) {
+    const pedidos = [...new Map(nuevas.map((o) => [o.url, { url: o.url, producto: o.producto, tienda: o.proveedor }])).values()];
+    try { buenas = enlacesBuenos(await llamarIA(promptEnlaces(pedidos), 'Dudu está comprobando los enlaces de compra', { conCarga }), pedidos); }
+    catch { /* cancelado o sin respuesta: sin comprobar no se enseña ningún enlace */ }
+  }
+  for (const o of nuevas) if (!buenas.has(o.url)) o.url = '';
+}
+
 // ---------- Inicio ----------
 const formInicio = $('#form-consulta');
 const prefsGuardadas = leer('dudu.prefs', null);
@@ -158,6 +176,7 @@ formInicio.addEventListener('submit', async (e) => {
     const guia = normalizarGuia(parseJSON(texto));
     if (guia.error) { poseDudu($('#dudu-inicio'), 'enfadado'); $('#bocadillo').textContent = guia.error; return; }
     if (!guia.pasos.length) return aviso('La respuesta no trae pasos. Vuelve a intentarlo o prueba con otro modelo.');
+    await comprobarEnlaces(guia);
     const p = { id: Date.now().toString(36), fecha: Date.now(), consulta, prefs, guia, fuentes, chat: [], hechos: [], tengo: [], pos: { paso: 1, accion: 0 } };
     proyectos.unshift(p);
     guardar();
@@ -505,7 +524,7 @@ function marcaCosa(x, tipo) {
     <span class="caja" aria-hidden="true">${ICONO.check}</span>
     <span class="cosa-marca-txt"><span class="nom">${esc(x.nombre)}</span><small>${esc(tipo === 'm' ? x.cantidad || x.para_que : x.imprescindible ? x.uso : `Opcional: ${x.uso}`)}</small></span>
     <span class="cosa-marca-precio">${t ? (tipo === 'h' ? 'La tienes' : 'Lo tienes') : o.precio ? eur(o.precio) : 'Gratis'}</span></button>
-    ${!t && comprar(o) ? `<a class="ir-comprar" href="${esc(comprar(o))}" target="_blank" rel="noopener noreferrer" aria-label="Comprar ${esc(o.producto)}${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}" title="Comprar${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}">${ICONO.carro}</a>` : ''}</li>`;
+     ${t || !o.precio ? '' : !comprar(o) ? '<span class="sin-enlace">Sin enlace</span>' : `<a class="ir-comprar" href="${esc(comprar(o))}" target="_blank" rel="noopener noreferrer" aria-label="Comprar ${esc(o.producto)}${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}" title="Comprar${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}">${ICONO.carro}</a>`}</li>`;
 }
 function pintarReune() {
   const g = actual.guia, todo = [...g.herramientas, ...g.materiales], listas = todo.filter(tengo).length;
@@ -604,7 +623,7 @@ function resultadoPrueba(r) {
 const abiertos = new Set();
 const pasosTxt = (ps) => (ps.length ? `${ps.length > 1 ? 'Pasos' : 'Paso'} ${enLista(ps.map(String))}` : '');
 const tienda = (n) => actual.guia.proveedores.find((p) => p.nombre === n);
-const comprar = (o) => (o.producto && (o.precio || o.proveedor) ? enlaceCompra(o, actual.guia.proveedores) : '');
+const comprar = (o) => o.url ?? '';
 function porTienda(lista) { // lo que se compra en cada tienda en el nivel elegido
   const m = new Map();
   for (const x of lista.filter((y) => !tengo(y))) {
@@ -620,7 +639,7 @@ function tarjetasOpciones(x) {
   if (!Object.keys(x.opciones).length) return '';
   return `<div class="recomendado">${Object.entries(NIVELES).filter(([n]) => x.opciones[n]).map(([n, t]) => {
     const o = x.opciones[n];
-    return `<div class="opcion${n === nivel() ? ' elegida' : ''}"><span>${t}${n === nivel() ? ' · te lo recomiendo' : ''}</span><b>${esc(o.producto)}</b><span>${o.proveedor ? `${esc(o.proveedor)} · ` : ''}<span class="precio">${o.precio ? eur(o.precio) : 'Gratis'}</span></span>${o.por_que ? `<span>${esc(o.por_que)}</span>` : ''}${comprar(o) ? `<a class="comprar" href="${esc(comprar(o))}" target="_blank" rel="noopener noreferrer">${ICONO.carro}Comprar${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}</a>` : ''}</div>`;
+    return `<div class="opcion${n === nivel() ? ' elegida' : ''}"><span>${t}${n === nivel() ? ' · te lo recomiendo' : ''}</span><b>${esc(o.producto)}</b><span>${o.proveedor ? `${esc(o.proveedor)} · ` : ''}<span class="precio">${o.precio ? eur(o.precio) : 'Gratis'}</span></span>${o.por_que ? `<span>${esc(o.por_que)}</span>` : ''}${comprar(o) ? `<a class="comprar" href="${esc(comprar(o))}" target="_blank" rel="noopener noreferrer">${ICONO.carro}Comprar${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}</a>` : o.precio ? '<span class="sin-enlace">Sin enlace</span>' : ''}</div>`;
   }).join('')}</div>`;
 }
 const linksPasos = (ps) => ps.map((n) => `<button type="button" class="enlace" data-ir-paso="${n}">Paso ${n}: ${esc(actual.guia.pasos[n - 1].titulo.toLowerCase())}</button>`).join('');
@@ -712,9 +731,9 @@ function vistaTiendas() {
 }
 function textoListaCompra() {
   const g = actual.guia, n = nivel(), lineas = [`Lista de la compra: ${g.titulo} (${NIVELES[n].toLowerCase()})`];
-  for (const t of porTienda(g.materiales)) lineas.push('', `${t.nombre}:`, ...t.cosas.map(({ x, o }) => `- ${o.producto} (${x.nombre}, ${x.cantidad})${o.precio ? `: ${eur(o.precio)}` : ''}\n  ${comprar(o)}`));
+  for (const t of porTienda(g.materiales)) lineas.push('', `${t.nombre}:`, ...t.cosas.map(({ x, o }) => `- ${o.producto} (${x.nombre}, ${x.cantidad})${o.precio ? `: ${eur(o.precio)}` : ''}\n  ${comprar(o) || 'Sin enlace'}`));
   const herr = g.herramientas.filter((h) => h.imprescindible && !tengo(h));
-  if (herr.length) lineas.push('', 'Herramientas que te faltan:', ...herr.map((h) => { const o = opcion(h, n); return `- ${o.producto}${o.proveedor ? ` en ${o.proveedor}` : ''}${o.precio ? `: ${eur(o.precio)}` : ''}${comprar(o) ? `\n  ${comprar(o)}` : ''}`; }));
+  if (herr.length) lineas.push('', 'Herramientas que te faltan:', ...herr.map((h) => { const o = opcion(h, n); return `- ${o.producto}${o.proveedor ? ` en ${o.proveedor}` : ''}${o.precio ? `: ${eur(o.precio)}` : ''}${o.precio ? `\n  ${comprar(o) || 'Sin enlace'}` : ''}`; }));
   lineas.push('', `Total en materiales: ${eur(totalNivel(g.materiales, n))}`);
   return lineas.join('\n');
 }
@@ -834,7 +853,11 @@ async function enviarChat(t) {
     let d;
     try { d = parseJSON(r.texto); } catch { d = { respuesta: r.texto }; }
     const cambios = d.cambios && typeof d.cambios === 'object' && !Array.isArray(d.cambios) ? Object.keys(d.cambios).filter((k) => k in SECCIONES) : [];
-    if (cambios.length) proyecto.guia = normalizarGuia({ ...proyecto.guia, ...Object.fromEntries(cambios.map((k) => [k, d.cambios[k]])) });
+    if (cambios.length) {
+      const previa = proyecto.guia;
+      proyecto.guia = normalizarGuia({ ...previa, ...Object.fromEntries(cambios.map((k) => [k, d.cambios[k]])) });
+      await comprobarEnlaces(proyecto.guia, previa, false);
+    }
     if (r.fuentes?.length) proyecto.fuentes = [...(proyecto.fuentes ?? []), ...r.fuentes];
     proyecto.chat.push({ rol: 'dudu', texto: String(d.respuesta || 'Hecho.'), cambios });
     if (cambios.length && proyecto === actual) {

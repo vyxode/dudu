@@ -32,28 +32,30 @@ async function claude(cfg, { system, messages }, signal) {
     'anthropic-dangerous-direct-browser-access': 'true', // la clave es del propio usuario y se queda en su navegador
   };
   const cuerpo = { model: cfg.modelo, max_tokens: 24000, system, messages: [...messages] };
-  if (cfg.buscar) cuerpo.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }];
+  const abrir = { type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 20 }; // abre las fichas de producto para comprobarlas
+  if (cfg.buscar || cfg.abrir) cuerpo.tools = [...(cfg.buscar ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }] : []), abrir];
   let texto = '';
-  const fuentes = [];
+  const fuentes = [], abiertas = [];
   for (let vuelta = 0; vuelta < 4; vuelta++) { // la búsqueda web puede pausar el turno (pause_turn): se continúa
     const d = await pedir('https://api.anthropic.com/v1/messages', { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo), signal });
     for (const b of d.content ?? []) {
       if (b.type === 'text') texto += b.text;
       if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) fuentes.push(...b.content.map((r) => ({ titulo: r.title, url: r.url })));
+      if (b.type === 'web_fetch_tool_result' && b.content?.type === 'web_fetch_result') abiertas.push(b.content.url);
     }
     if (d.stop_reason !== 'pause_turn') break;
     cuerpo.messages.push({ role: 'assistant', content: d.content });
   }
-  return { texto, fuentes };
+  return { texto, fuentes, abiertas };
 }
 
 async function gemini(cfg, { system, messages, json }, signal) {
   const cuerpo = {
     systemInstruction: { parts: [{ text: system }] },
     contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-    generationConfig: json && !cfg.buscar ? { responseMimeType: 'application/json' } : {}, // con búsqueda se pide JSON solo por instrucciones para no perder las fuentes
+    generationConfig: json && !cfg.buscar && !cfg.abrir ? { responseMimeType: 'application/json' } : {}, // con herramientas se pide JSON solo por instrucciones
   };
-  if (cfg.buscar) cuerpo.tools = [{ google_search: {} }];
+  if (cfg.buscar || cfg.abrir) cuerpo.tools = [...(cfg.buscar ? [{ google_search: {} }] : []), { url_context: {} }]; // url_context abre las páginas
   const d = await pedir(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.modelo)}:generateContent`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': cfg.clave }, body: JSON.stringify(cuerpo), signal,
   });
@@ -62,6 +64,7 @@ async function gemini(cfg, { system, messages, json }, signal) {
   return {
     texto: c.content.parts.map((p) => p.text ?? '').join(''),
     fuentes: (c.groundingMetadata?.groundingChunks ?? []).map((g) => g.web).filter(Boolean).map((w) => ({ titulo: w.title, url: w.uri })),
+    abiertas: (c.urlContextMetadata?.urlMetadata ?? []).filter((u) => u.urlRetrievalStatus === 'URL_RETRIEVAL_STATUS_SUCCESS').map((u) => u.retrievedUrl),
   };
 }
 
@@ -115,13 +118,16 @@ async function manualPorPartes(paquete, manual) {
 /** Punto único de entrada. `manual` es la función de la interfaz que muestra el texto y devuelve lo que pega el usuario. */
 export async function preguntar(ajustes, paquete, { signal, manual } = {}) {
   const id = ajustes.proveedor;
-  if (id === 'manual') return paquete.partes ? manualPorPartes(paquete, manual) : { texto: await manual(textoManual(paquete), {}), fuentes: [] };
-  const cfg = { clave: ajustes.claves?.[id] ?? '', modelo: ajustes.modelos?.[id] || PROVEEDORES[id].modelo, buscar: ajustes.buscar && PROVEEDORES[id].busqueda, base: baseDe(ajustes) };
+  if (id === 'manual') return paquete.partes ? manualPorPartes(paquete, manual) : { texto: await manual(textoManual(paquete), paquete.manual ?? {}), fuentes: [] };
+  const cfg = { clave: ajustes.claves?.[id] ?? '', modelo: ajustes.modelos?.[id] || PROVEEDORES[id].modelo, buscar: ajustes.buscar && PROVEEDORES[id].busqueda, abrir: paquete.abrir && PROVEEDORES[id].busqueda, base: baseDe(ajustes) };
   if (!cfg.clave && !['openai', 'minipc'].includes(id)) throw new Error('Falta tu clave de IA. Ábrela en Ajustes o usa el modo manual con tu chat.');
   const fn = { claude, gemini, openai, minipc: openai }[id];
   if (!fn) throw new Error('Proveedor de IA desconocido. Revisa los Ajustes.');
   return fn(cfg, paquete, signal);
 }
+
+/** Si la IA puede abrir páginas web para comprobar enlaces: tu chat en modo manual, o Claude y Gemini por API. Las demás no ven internet. */
+export const puedeAbrirWeb = (a) => a.proveedor === 'manual' || ['claude', 'gemini'].includes(a.proveedor);
 
 /** Lista los modelos disponibles para la clave, para no depender de nombres que caducan. */
 export async function listarModelos(ajustes) {

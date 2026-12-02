@@ -2,7 +2,7 @@
 
 Dudu te enseña a crear cualquier cosa (sobre todo electrónica). Le dices qué quieres hacer y te acompaña en 4 fases:
 
-1. **Reúne lo que necesitas**: marcas las herramientas y materiales que ya tienes y Dudu suma lo que falta, tienda por tienda. Tú eliges entre lo más barato, lo equilibrado o la mejor calidad.
+1. **Reúne lo que necesitas**: marcas las herramientas y materiales que ya tienes y Dudu suma lo que falta, tienda por tienda. Tú eliges entre lo más barato, lo equilibrado o la mejor calidad. Cada producto lleva su enlace directo a la tienda solo si pasa dos comprobaciones (la IA abre la ficha al crear la guía y la vuelve a abrir después, y Dudu mira que sea una ficha de esa tienda); si no, sale «Sin enlace».
 2. **Prepara las piezas**: lo que se deja listo antes de montar (cortar, medir, soldar, programar…), tarea a tarea.
 3. **Monta**: el paso a paso en 3D, una pieza cada vez, con tres cámaras fijas para cada modelo (sin tener que girar nada).
 4. **Pruébalo**: pruebas del resultado; si una falla, Dudu te da las causas de más a menos probable y cómo arreglarlas.

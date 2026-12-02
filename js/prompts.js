@@ -1,4 +1,4 @@
-import { GENERICAS } from './core.js';
+import { GENERICAS, leerJSON } from './core.js';
 
 // Instrucciones que Dudu envía a la IA. Todo el comportamiento "experto" vive aquí: cambiar esto cambia cómo responde Dudu.
 
@@ -72,7 +72,7 @@ Reglas de la guía:
 - No incluyas en el presupuesto las herramientas que el usuario ya tiene; márcalas en "alternativa" como "ya la tienes".
 - Precios realistas y actuales en la moneda del país del usuario (número, sin símbolo). Si no puedes comprobarlos, son orientativos: dilo en "notas".
 - Proveedores: tiendas reales que vendan en el país del usuario, al menos una de cada enfoque (calidad, precio, equilibrio). En "url" usa la página principal de la tienda o una página que hayas visto en una búsqueda; nunca inventes enlaces de productos.
-- Opciones de compra: en CADA herramienta y material, "opciones" con los tres niveles: "barato" (lo más barato que funciona bien), "equilibrado" (la mejor relación calidad-precio) y "calidad" (lo mejor, de marca y que dura). Producto concreto con su marca o referencia, tienda de la lista de proveedores y precio. En "url" pon el enlace a la ficha del producto solo si lo has visto en una búsqueda; si no, déjalo vacío y Dudu lo buscará en la tienda. Si en un nivel no hace falta comprar nada, "precio": 0 y explícalo en "por_que".
+- Opciones de compra: en CADA herramienta y material, "opciones" con los tres niveles: "barato" (lo más barato que funciona bien), "equilibrado" (la mejor relación calidad-precio) y "calidad" (lo mejor, de marca y que dura). Producto concreto con su marca o referencia, tienda de la lista de proveedores y precio. En "url" pon el enlace directo a la ficha de ese producto en esa tienda (nunca una búsqueda, una categoría ni la portada), solo si has abierto la página y has comprobado que es ese producto y se puede comprar; si no, déjalo vacío. Dudu volverá a comprobar cada enlace y quitará los que no lleven al producto. Si en un nivel no hace falta comprar nada, "precio": 0 y explícalo en "por_que".
 - Presupuesto: Dudu suma el de cada nivel a partir de las opciones de los materiales, así que en "presupuesto.escenarios" basta con las "notas" de los 3 niveles (qué sacrificas, qué ganas, plazos y gastos de envío). Si hay presupuesto máximo y algún nivel no llega, dilo y explica qué recortarías.
 - El usuario trabaja en 4 fases: reúne lo que necesita (herramientas y materiales), prepara las piezas, monta (los pasos) y prueba el resultado.
 - "preparacion": entre 3 y 8 tareas que se hacen antes del primer paso de montaje (cortar, medir, pelar, soldar cables, lijar, comprobar o programar componentes, ajustar…). Lo que se prepara aquí no se repite en los pasos.
@@ -145,3 +145,16 @@ export function promptChat(proyecto, pregunta) {
     ],
   };
 }
+
+/** Segunda comprobación de los enlaces de compra: la IA vuelve a abrir cada uno y dice si lleva al producto. */
+export const promptEnlaces = (pedidos) => ({
+  json: true, abrir: true,
+  system: `Eres el comprobador de enlaces de compra de Dudu. Abre AHORA cada enlace de la lista, uno por uno, aunque ya lo hayas abierto antes: es una segunda comprobación.
+Un enlace es bueno ("ok": true) solo si la página carga, es la ficha de ese producto concreto (o del mismo modelo), es de esa tienda y se puede comprar. Es malo si no carga, da error o «página no encontrada», es una búsqueda, una categoría o la portada, es otro producto o está agotado o retirado. Si no puedes abrirlo, es malo.
+No cambies ni inventes enlaces. Responde solo con este JSON: {"enlaces": [{"url": "el mismo enlace", "ok": true, "visto": "título del producto que pone la página, o el error"}]}`,
+  messages: [{ role: 'user', content: `Comprueba estos enlaces:\n${JSON.stringify(pedidos, null, 1)}` }],
+  manual: {
+    nota: 'Último paso: comprobar que cada enlace de compra lleva directo al producto. Los que tu chat no pueda abrir saldrán como «Sin enlace».', parte: 2,
+    comprobar: (r) => { try { if (Array.isArray(leerJSON(r).datos.enlaces)) return ''; } catch { /* abajo */ } return 'Esa respuesta no trae la lista de enlaces comprobados. Copia la respuesta entera del chat, con su bloque de código.'; },
+  },
+});

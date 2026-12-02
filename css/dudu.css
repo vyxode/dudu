@@ -396,6 +396,9 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .dos-col h2 span { font: 600 15px var(--texto); color: var(--gris); }
 .marcas li { display: flex; align-items: center; gap: 4px; }
 .ir-comprar { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; color: var(--gris); }
+.sin-enlace { flex: none; font: 600 13px var(--ui); color: var(--gris2); }
+.marcas .sin-enlace { width: 40px; text-align: center; line-height: 1.1; }
+.opcion .sin-enlace { margin-top: auto; }
 .ir-comprar:hover, .ir-comprar:focus-visible { background: var(--panel); color: var(--amarillo); }
 .marcas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .cosa-marca { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 12px; background: none; text-align: left; transition: background .15s; }
