@@ -239,3 +239,14 @@ test('modo manual por partes: tres peticiones en el mismo chat y una guía junta
   assert.match(comprobar(respuestas[1]), /^aviso:.*falta: preparacion/, 'si faltan claves, avisa pero deja seguir');
   assert.equal(comprobar('{"pasos":[],"preparacion":[],"pruebas":[],"inconvenientes":[],"seguridad":[],"mantenimiento":[]}'), '');
 });
+
+test('enlaces de compra: el de la IA o la búsqueda en la tienda', async () => {
+  const { enlaceCompra, normalizarGuia } = await import('../js/core.js');
+  const prov = [{ nombre: 'Totenart', url: 'https://www.totenart.com' }];
+  assert.equal(enlaceCompra({ producto: 'Gesso Titan', proveedor: 'Amazon' }), 'https://www.amazon.es/s?k=Gesso%20Titan');
+  assert.equal(enlaceCompra({ producto: 'Pan de plata', proveedor: 'Totenart' }, prov), 'https://www.google.com/search?q=Pan%20de%20plata%20site%3Atotenart.com');
+  assert.equal(enlaceCompra({ producto: 'X', proveedor: 'Leroy Merlin' }), 'https://www.leroymerlin.es/search?q=X');
+  const g = normalizarGuia({ materiales: [{ nombre: 'a', opciones: { barato: { producto: 'p', url: 'javascript:alert(1)' }, equilibrado: { producto: 'q', url: 'https://tienda.es/q' } } }] });
+  assert.equal(g.materiales[0].opciones.barato.url, '');
+  assert.equal(enlaceCompra(g.materiales[0].opciones.equilibrado), 'https://tienda.es/q');
+});

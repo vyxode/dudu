@@ -92,7 +92,7 @@ const vec3 = (v, def = [0, 0, 0]) => (Array.isArray(v) && v.length >= 3 && v.sli
 const color = (v, def) => (/^#[0-9a-f]{6}$/i.test(v) ? v : def);
 const enum_ = (v, opciones, def) => (opciones.includes(v) ? v : def);
 const opciones = (o) => Object.fromEntries(NIVELES.filter((n) => texto(o?.[n]?.producto)).map((n) => [n, { // qué comprar en cada nivel: lo más barato, equilibrado o la mejor calidad
-  producto: texto(o[n].producto), proveedor: texto(o[n].proveedor), precio: Math.max(0, num(o[n].precio)), por_que: texto(o[n].por_que),
+  producto: texto(o[n].producto), proveedor: texto(o[n].proveedor), precio: Math.max(0, num(o[n].precio)), por_que: texto(o[n].por_que), url: urlSegura(o[n].url),
 }]));
 const numPasos = (v, total) => [...new Set(lista(v).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= total))]; // pasos de la guía donde se usa algo
 
@@ -220,6 +220,22 @@ export function dinero(n, moneda = 'EUR') {
 
 export function urlSegura(u) {
   try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; }
+}
+
+// Buscador de cada tienda: la IA no sabe las URL exactas de los productos y las que inventa dan 404
+const BUSCADORES = {
+  amazon: 'https://www.amazon.es/s?k=', aliexpress: 'https://es.aliexpress.com/wholesale?SearchText=', leroymerlin: 'https://www.leroymerlin.es/search?q=',
+  ebay: 'https://www.ebay.es/sch/i.html?_nkw=', pccomponentes: 'https://www.pccomponentes.com/buscar/?query=', mouser: 'https://www.mouser.es/c/?q=',
+  digikey: 'https://www.digikey.es/es/products/result?keywords=', temu: 'https://www.temu.com/search_result.html?search_key=', mediamarkt: 'https://www.mediamarkt.es/es/search.html?query=',
+};
+/** Enlace para comprar una opción: el que dio la IA tras buscarlo o, si no, la búsqueda del producto en su tienda. */
+export function enlaceCompra(o, proveedores = []) {
+  if (o.url) return o.url;
+  const p = proveedores.find((x) => x.nombre === o.proveedor), host = p?.url ? new URL(p.url).hostname.replace(/^www\./, '') : '';
+  const clave = `${o.proveedor} ${host}`.toLowerCase().replace(/\s+/g, ''), q = encodeURIComponent(o.producto.replace(/\s*\([^)]*\)/g, '')); // lo de entre paréntesis es aclaración, no nombre
+  const k = Object.keys(BUSCADORES).find((b) => clave.includes(b));
+  if (k) return BUSCADORES[k] + q;
+  return `https://www.google.com/search?q=${encodeURIComponent(host ? `${o.producto} site:${host}` : `${o.producto} ${o.proveedor} comprar`)}`;
 }
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,5 +1,5 @@
 // Interfaz de Dudu: inicio y las 4 fases de cada proyecto (reúne, prepara, monta con el 3D y pruébalo), chat y ajustes. Todo se guarda en el navegador.
-import { parseJSON, normalizarGuia, totalEscenario, opcion, dinero, md, esc } from './core.js';
+import { parseJSON, normalizarGuia, totalEscenario, opcion, enlaceCompra, dinero, md, esc } from './core.js';
 import { PROVEEDORES, preguntar, listarModelos } from './ai.js';
 import { promptGuia, promptChat } from './prompts.js';
 import { dudu } from './mascota.js';
@@ -19,6 +19,7 @@ const NIVELES = { barato: 'Lo más barato', equilibrado: 'Equilibrado', calidad:
 const ENFOQUE = { precio: 'Lo más barato', equilibrio: 'Equilibrio', calidad: 'Calidad y consejo' };
 const SECCIONES = { preparacion: 'preparación', pruebas: 'pruebas', pasos: 'pasos', materiales: 'materiales', herramientas: 'herramientas', proveedores: 'tiendas', presupuesto: 'presupuesto', modelo3d: 'modelo 3D', inconvenientes: 'problemas', seguridad: 'seguridad', mantenimiento: 'mantenimiento', titulo: 'título', resumen: 'resumen', preguntas: 'preguntas', tiempo: 'tiempo', dificultad: 'dificultad', moneda: 'moneda' };
 const ICONO = {
+  carro: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h2.5l2 10h9l1.8-7H5.4"/><circle cx="8" cy="16.5" r="1.3"/><circle cx="14.5" cy="16.5" r="1.3"/></svg>',
   menu: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg>',
   atras: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg>',
   delante: '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4l6 6-6 6"/></svg>',
@@ -503,7 +504,8 @@ function marcaCosa(x, tipo) {
   return `<li><button type="button" class="cosa-marca" data-marca="${esc(x.nombre)}" aria-pressed="${t}">
     <span class="caja" aria-hidden="true">${ICONO.check}</span>
     <span class="cosa-marca-txt"><span class="nom">${esc(x.nombre)}</span><small>${esc(tipo === 'm' ? x.cantidad || x.para_que : x.imprescindible ? x.uso : `Opcional: ${x.uso}`)}</small></span>
-    <span class="cosa-marca-precio">${t ? (tipo === 'h' ? 'La tienes' : 'Lo tienes') : o.precio ? eur(o.precio) : 'Gratis'}</span></button></li>`;
+    <span class="cosa-marca-precio">${t ? (tipo === 'h' ? 'La tienes' : 'Lo tienes') : o.precio ? eur(o.precio) : 'Gratis'}</span></button>
+    ${!t && comprar(o) ? `<a class="ir-comprar" href="${esc(comprar(o))}" target="_blank" rel="noopener noreferrer" aria-label="Comprar ${esc(o.producto)}${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}" title="Comprar${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}">${ICONO.carro}</a>` : ''}</li>`;
 }
 function pintarReune() {
   const g = actual.guia, todo = [...g.herramientas, ...g.materiales], listas = todo.filter(tengo).length;
@@ -602,6 +604,7 @@ function resultadoPrueba(r) {
 const abiertos = new Set();
 const pasosTxt = (ps) => (ps.length ? `${ps.length > 1 ? 'Pasos' : 'Paso'} ${enLista(ps.map(String))}` : '');
 const tienda = (n) => actual.guia.proveedores.find((p) => p.nombre === n);
+const comprar = (o) => (o.producto && (o.precio || o.proveedor) ? enlaceCompra(o, actual.guia.proveedores) : '');
 function porTienda(lista) { // lo que se compra en cada tienda en el nivel elegido
   const m = new Map();
   for (const x of lista.filter((y) => !tengo(y))) {
@@ -617,7 +620,7 @@ function tarjetasOpciones(x) {
   if (!Object.keys(x.opciones).length) return '';
   return `<div class="recomendado">${Object.entries(NIVELES).filter(([n]) => x.opciones[n]).map(([n, t]) => {
     const o = x.opciones[n];
-    return `<div class="opcion${n === nivel() ? ' elegida' : ''}"><span>${t}${n === nivel() ? ' · te lo recomiendo' : ''}</span><b>${esc(o.producto)}</b><span>${o.proveedor ? `${esc(o.proveedor)} · ` : ''}<span class="precio">${o.precio ? eur(o.precio) : 'Gratis'}</span></span>${o.por_que ? `<span>${esc(o.por_que)}</span>` : ''}</div>`;
+    return `<div class="opcion${n === nivel() ? ' elegida' : ''}"><span>${t}${n === nivel() ? ' · te lo recomiendo' : ''}</span><b>${esc(o.producto)}</b><span>${o.proveedor ? `${esc(o.proveedor)} · ` : ''}<span class="precio">${o.precio ? eur(o.precio) : 'Gratis'}</span></span>${o.por_que ? `<span>${esc(o.por_que)}</span>` : ''}${comprar(o) ? `<a class="comprar" href="${esc(comprar(o))}" target="_blank" rel="noopener noreferrer">${ICONO.carro}Comprar${o.proveedor ? ` en ${esc(o.proveedor)}` : ''}</a>` : ''}</div>`;
   }).join('')}</div>`;
 }
 const linksPasos = (ps) => ps.map((n) => `<button type="button" class="enlace" data-ir-paso="${n}">Paso ${n}: ${esc(actual.guia.pasos[n - 1].titulo.toLowerCase())}</button>`).join('');
@@ -709,9 +712,9 @@ function vistaTiendas() {
 }
 function textoListaCompra() {
   const g = actual.guia, n = nivel(), lineas = [`Lista de la compra: ${g.titulo} (${NIVELES[n].toLowerCase()})`];
-  for (const t of porTienda(g.materiales)) lineas.push('', `${t.nombre}:`, ...t.cosas.map(({ x, o }) => `- ${o.producto} (${x.nombre}, ${x.cantidad})${o.precio ? `: ${eur(o.precio)}` : ''}`));
+  for (const t of porTienda(g.materiales)) lineas.push('', `${t.nombre}:`, ...t.cosas.map(({ x, o }) => `- ${o.producto} (${x.nombre}, ${x.cantidad})${o.precio ? `: ${eur(o.precio)}` : ''}\n  ${comprar(o)}`));
   const herr = g.herramientas.filter((h) => h.imprescindible && !tengo(h));
-  if (herr.length) lineas.push('', 'Herramientas que te faltan:', ...herr.map((h) => { const o = opcion(h, n); return `- ${o.producto}${o.proveedor ? ` en ${o.proveedor}` : ''}${o.precio ? `: ${eur(o.precio)}` : ''}`; }));
+  if (herr.length) lineas.push('', 'Herramientas que te faltan:', ...herr.map((h) => { const o = opcion(h, n); return `- ${o.producto}${o.proveedor ? ` en ${o.proveedor}` : ''}${o.precio ? `: ${eur(o.precio)}` : ''}${comprar(o) ? `\n  ${comprar(o)}` : ''}`; }));
   lineas.push('', `Total en materiales: ${eur(totalNivel(g.materiales, n))}`);
   return lineas.join('\n');
 }
