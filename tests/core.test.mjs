@@ -139,7 +139,7 @@ test('errores de la API se explican en español', async () => {
 });
 
 test('modo manual: un único texto con instrucciones y conversación', async () => {
-  const r = await preguntar({ proveedor: 'manual' }, paquete, { manual: async (t) => `eco:${t.length}` });
+  const r = await preguntar({ proveedor: 'manual' }, { ...paquete, partes: undefined }, { manual: async (t) => `eco:${t.length}` }); // el chat va en una sola petición
   assert.match(r.texto, /^eco:\d+/);
   const t = textoManual(paquete);
   assert.ok(t.includes('Eres Dudu') && t.includes('Quiero crear: una mesa') && t.includes('solo con el objeto JSON'));
@@ -208,4 +208,34 @@ test('el mini PC no pide clave y usa su dirección', async () => {
   assert.equal(url, 'http://192.168.1.50:11434/v1/chat/completions');
   await preguntar({ proveedor: 'minipc', claves: {}, modelos: {} }, { system: 's', messages: [], json: true });
   assert.equal(url, 'http://minipc.local:11434/v1/chat/completions');
+});
+
+test('lee lo que rompen ChatGPT y Gemini: saltos de línea, comillas, comentarios, texto detrás y respuestas cortadas', async () => {
+  const { leerJSON } = await import('../js/core.js');
+  assert.deepEqual(leerJSON('{"a":"línea 1\nlínea 2"}').datos, { a: 'línea 1\nlínea 2' });
+  assert.deepEqual(leerJSON('{"a":"pulsa "Instalar" ya","b":1}').datos, { a: 'pulsa "Instalar" ya', b: 1 });
+  assert.deepEqual(leerJSON('```json\n{ // guía\n"a": 1, /* x */ "b": "http://x.es" }\n```').datos, { a: 1, b: 'http://x.es' });
+  assert.deepEqual(leerJSON('{“a”: “hola”}').datos, { a: 'hola' });
+  assert.deepEqual(leerJSON('{"a":1}\n\n¿Quieres algo más? {no}').datos, { a: 1 });
+  const c = leerJSON('Aquí va:\n```json\n{"titulo":"Reloj","pasos":[{"titulo":"Uno"},{"titulo":"Do');
+  assert.equal(c.cortada, true);
+  assert.deepEqual(c.datos, { titulo: 'Reloj', pasos: [{ titulo: 'Uno' }, { titulo: 'Do' }] });
+});
+
+test('modo manual por partes: tres peticiones en el mismo chat y una guía junta', async () => {
+  const pedidas = [];
+  const respuestas = ['```json\n{"titulo":"Reloj","materiales":[]}\n```', '{"pasos":[{"titulo":"Uno"}],"pruebas":[]}', '{"modelo3d":{"piezas":[]}}'];
+  const manual = async (texto, info) => { pedidas.push([texto, info]); return respuestas[info.parte - 1]; };
+  const r = await preguntar({ proveedor: 'manual' }, promptGuia('un reloj', {}), { manual });
+  assert.equal(pedidas.length, 3);
+  assert.match(pedidas[0][0], /PARTE 1 DE 3/);
+  assert.match(pedidas[0][0], /Quiero crear: un reloj/);
+  assert.match(pedidas[1][0], /^PARTE 2 DE 3/);
+  assert.ok(!pedidas[1][0].includes('Quiero crear'), 'las siguientes partes no repiten todo');
+  assert.deepEqual(JSON.parse(r.texto), { titulo: 'Reloj', materiales: [], pasos: [{ titulo: 'Uno' }], pruebas: [], modelo3d: { piezas: [] } });
+  const { comprobar } = pedidas[1][1];
+  assert.match(comprobar('{"titulo":"otra cosa"}'), /no es la parte 2/);
+  assert.match(comprobar('{"pasos":[{"titulo":"Un'), /^aviso:.*cortada/);
+  assert.match(comprobar(respuestas[1]), /^aviso:.*falta: preparacion/, 'si faltan claves, avisa pero deja seguir');
+  assert.equal(comprobar('{"pasos":[],"preparacion":[],"pruebas":[],"inconvenientes":[],"seguridad":[],"mantenimiento":[]}'), '');
 });

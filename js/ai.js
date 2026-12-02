@@ -1,5 +1,6 @@
 // Conexión con la IA. Cada proveedor traduce el paquete { system, messages, json } a su API y devuelve { texto, fuentes }.
 // Las peticiones salen directamente del navegador del usuario con SU clave: Dudu no tiene servidor.
+import { leerJSON } from './core.js';
 
 export const PROVEEDORES = {
   claude: { nombre: 'Claude (API de Anthropic)', modelo: 'claude-haiku-5-5', clave: 'https://platform.claude.com/settings/keys', busqueda: true },
@@ -77,13 +78,44 @@ async function openai(cfg, { system, messages, json }, signal) {
 /** Convierte el paquete en un único texto para pegarlo en cualquier chat (Claude, ChatGPT, Gemini...). */
 export function textoManual({ system, messages }) {
   const conversacion = messages.map((m) => `${m.role === 'user' ? 'USUARIO' : 'DUDU'}:\n${m.content}`).join('\n\n');
-  return `${system}\n\n--- CONVERSACIÓN ---\n\n${conversacion}\n\n--- FIN ---\nResponde ahora como DUDU, solo con el objeto JSON pedido (si es largo, entero y sin cortar).`;
+  return `${system}\n\n--- CONVERSACIÓN ---\n\n${conversacion}\n\n--- FIN ---\nResponde ahora como DUDU, solo con el objeto JSON pedido (si es largo, entero y sin cortar).\n${FORMA_CHAT}`;
+}
+const FORMA_CHAT = 'Escríbelo en un único bloque de código ```json, sin texto antes ni después, sin comentarios, con comillas dobles rectas y los saltos de línea de los textos escritos como \\n. No uses lienzos, canvas ni documentos aparte: responde en el propio chat.';
+
+/** Petición de cada trozo de la guía en modo manual: el primero lleva todas las instrucciones; los demás siguen en el mismo chat. */
+function textoParte(paquete, i) {
+  const claves = paquete.partes[i].map((k) => `"${k}"`).join(', '), n = paquete.partes.length;
+  const pide = `Devuelve SOLO un objeto JSON con estas claves: ${claves}, con el formato y las reglas de arriba, completo y sin cortar.`;
+  return i ? `PARTE ${i + 1} DE ${n} de la misma guía. ${pide} Coherente con lo que ya has respondido (mismos nombres de herramientas, materiales, tiendas y pasos).\n${FORMA_CHAT}`
+    : `${textoManual(paquete)}\n\nLa guía es muy larga, así que la haremos en ${n} partes en este mismo chat. PARTE 1 DE ${n}: ${pide}`;
+}
+
+/** Modo manual por partes: pide cada trozo, comprueba que trae sus claves y junta la guía. */
+async function manualPorPartes(paquete, manual) {
+  let guia = {};
+  for (let i = 0; i < paquete.partes.length; i++) {
+    const claves = paquete.partes[i];
+    const comprobar = (r) => { // lo que no sirve se avisa en el diálogo, sin perder lo ya pegado
+      let d;
+      try { d = leerJSON(r); } catch (e) { return `${e.message} Copia la respuesta entera del chat, con su bloque de código.`; }
+      if (d.datos.error) return '';
+      const faltan = claves.filter((k) => !(k in d.datos));
+      if (faltan.length === claves.length) return `Esa respuesta no es la parte ${i + 1}: le faltan ${faltan.join(', ')}. Copia la petición de esta parte y pégala en el mismo chat.`;
+      if (d.cortada || faltan.length) return `aviso:La respuesta llegó cortada${faltan.length ? ` (falta: ${faltan.join(', ')})` : ''}. Pídele en el chat «Repite esta parte entera, más resumida si no te cabe» y pega la nueva, o pulsa otra vez «Usar respuesta» para seguir con lo que ha llegado.`;
+      return '';
+    };
+    const r = await manual(textoParte(paquete, i), { parte: i + 1, de: paquete.partes.length, comprobar });
+    const { datos } = leerJSON(r);
+    if (datos.error) return { texto: JSON.stringify(datos), fuentes: [] };
+    guia = { ...guia, ...Object.fromEntries(claves.filter((k) => k in datos).map((k) => [k, datos[k]])) };
+  }
+  return { texto: JSON.stringify(guia), fuentes: [] };
 }
 
 /** Punto único de entrada. `manual` es la función de la interfaz que muestra el texto y devuelve lo que pega el usuario. */
 export async function preguntar(ajustes, paquete, { signal, manual } = {}) {
   const id = ajustes.proveedor;
-  if (id === 'manual') return { texto: await manual(textoManual(paquete)), fuentes: [] };
+  if (id === 'manual') return paquete.partes ? manualPorPartes(paquete, manual) : { texto: await manual(textoManual(paquete), {}), fuentes: [] };
   const cfg = { clave: ajustes.claves?.[id] ?? '', modelo: ajustes.modelos?.[id] || PROVEEDORES[id].modelo, buscar: ajustes.buscar && PROVEEDORES[id].busqueda, base: baseDe(ajustes) };
   if (!cfg.clave && !['openai', 'minipc'].includes(id)) throw new Error('Falta tu clave de IA. Ábrela en Ajustes o usa el modo manual con tu chat.');
   const fn = { claude, gemini, openai, minipc: openai }[id];

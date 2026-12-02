@@ -20,20 +20,70 @@ export const GENERICAS = {
 
 const ANCLA = /^[a-z0-9_]{1,40}:[\w+-]{1,20}$/i; // "pieza:ancla", p. ej. "protoboard:a14" o "esp32:usb"
 
-/** Extrae el primer objeto JSON de un texto (admite ```json, texto alrededor y comas finales). */
-export function parseJSON(texto) {
+/** Arregla lo que los chats (ChatGPT, Gemini…) suelen romper: comentarios, saltos de línea y comillas sin escapar dentro de los textos y comillas tipográficas. */
+function limpiar(s) {
+  let out = '', enTexto = false, tipografico = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (enTexto) {
+      if (c === '\\') { out += c + (s[i + 1] ?? ''); i++; continue; }
+      if (c === '"' || (tipografico && (c === '”' || c === '“'))) { // ¿cierra el texto? solo si detrás viene , : } ] o el final; si no, es una comilla dentro del texto
+        const sig = s.slice(i + 1).match(/\S/)?.[0];
+        if (!sig || ',:}]'.includes(sig)) { enTexto = false; out += '"'; } else out += '\\"';
+        continue;
+      }
+      out += c === '\n' ? '\\n' : c === '\t' ? '\\t' : c === '\r' ? '' : c;
+      continue;
+    }
+    if (c === '"' || c === '“' || c === '”') { enTexto = true; tipografico = c !== '"'; out += '"'; continue; }
+    if (c === '/' && s[i + 1] === '/') { while (i < s.length && s[i] !== '\n') i++; continue; }
+    if (c === '/' && s[i + 1] === '*') { const k = s.indexOf('*/', i + 2); i = k < 0 ? s.length : k + 1; continue; }
+    out += c;
+  }
+  return out.replace(/,(\s*[}\]])/g, '$1');
+}
+/** Cierra un JSON cortado a medias: termina el texto abierto, quita la última clave sin valor y cierra llaves y corchetes. */
+function recorrer(t) { // pila de llaves abiertas y si acaba dentro de un texto; fin: dónde se cierra el primer objeto
+  const pila = [];
+  let enTexto = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (enTexto) { if (c === '\\') i++; else if (c === '"') enTexto = false; continue; }
+    if (c === '"') enTexto = true;
+    else if (c === '{' || c === '[') pila.push(c === '{' ? '}' : ']');
+    else if ((c === '}' || c === ']') && pila.pop() && !pila.length) return { pila, enTexto, fin: i };
+  }
+  return { pila, enTexto, fin: -1 };
+}
+function cerrar(t) {
+  const { pila, enTexto } = recorrer(t);
+  let r = enTexto ? `${t}"` : t;
+  r = r.replace(/\s+$/, '').replace(/,?\s*"[^"]*"\s*:\s*$/, '').replace(/[,:]\s*$/, '');
+  return r + pila.reverse().join('');
+}
+
+/** Lee el primer objeto JSON de un texto (admite ```json, texto alrededor, errores típicos de los chats y respuestas cortadas). */
+export function leerJSON(texto) {
   const s = String(texto ?? '');
   const cerco = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const cuerpo = cerco ? cerco[1] : s;
   const a = cuerpo.indexOf('{'), b = cuerpo.lastIndexOf('}');
-  if (a < 0 || b < a) throw new Error('La respuesta no contiene una guía en formato JSON.');
-  const trozo = cuerpo.slice(a, b + 1);
-  try { return JSON.parse(trozo); } catch {
-    try { return JSON.parse(trozo.replace(/,(\s*[}\]])/g, '$1')); } catch {
-      throw new Error('La respuesta llegó incompleta o mal formada. Vuelve a intentarlo.');
-    }
+  if (a < 0) throw new Error('La respuesta no contiene una guía en formato JSON.');
+  const prueba = (t) => { try { return JSON.parse(t); } catch { return undefined; } };
+  const bien = b > a && prueba(cuerpo.slice(a, b + 1));
+  if (bien !== undefined && bien !== false) return { datos: bien, cortada: false };
+  let t = limpiar(cuerpo.slice(a));
+  const { fin } = recorrer(t);
+  if (fin > 0) { const d = prueba(t.slice(0, fin + 1)); if (d !== undefined) return { datos: d, cortada: false }; } // sin lo que el chat escribe detrás
+  // cortada: se queda con todo lo que se pueda leer, retrocediendo de coma en coma si el final está a medias
+  for (let k = 0; k < 400 && t.length > 1; k++) {
+    const d = prueba(cerrar(t));
+    if (d !== undefined && Object.keys(d).length) return { datos: d, cortada: true };
+    t = t.slice(0, Math.max(1, t.lastIndexOf(',')));
   }
+  throw new Error('La respuesta llegó incompleta o mal formada. Vuelve a intentarlo.');
 }
+export const parseJSON = (texto) => leerJSON(texto).datos;
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const texto = (v) => (v == null ? '' : String(v));

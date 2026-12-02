@@ -121,7 +121,15 @@ const describirPrefs = (p) => [
 export const promptGuia = (consulta, prefs) => ({
   system: SISTEMA_GUIA, json: true,
   messages: [{ role: 'user', content: `Quiero crear: ${consulta}\n\nMis preferencias:\n${describirPrefs(prefs)}` }],
+  partes: PARTES, // en modo manual la guía se pide en trozos: los chats gratuitos cortan las respuestas largas
 });
+
+/** Trozos de la guía en modo manual, en el mismo chat; cada uno devuelve solo sus claves. */
+const PARTES = [
+  ['titulo', 'resumen', 'dificultad', 'tiempo', 'moneda', 'preguntas', 'herramientas', 'materiales', 'proveedores', 'presupuesto'],
+  ['pasos', 'preparacion', 'pruebas', 'inconvenientes', 'seguridad', 'mantenimiento'],
+  ['modelo3d'],
+];
 
 export function promptChat(proyecto, pregunta) {
   const historial = proyecto.chat.filter((m) => !m.fallida && (m.rol === 'usuario' || m.rol === 'dudu')).slice(-10)

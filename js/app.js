@@ -70,11 +70,18 @@ async function copiar(boton, texto) {
 // ---------- Llamadas a la IA ----------
 const CONSEJOS = ['Midiendo dos veces para cortar una…', 'Buscando las herramientas adecuadas…', 'Comparando tiendas y precios…', 'Eligiendo lo más barato, lo equilibrado y lo mejor…', 'Montando el modelo 3D pieza a pieza…', 'Comprobando que va a funcionar…', 'Pensando en qué puede fallar…'];
 
-function pedirManual(texto) {
+let comprobarManual = null, avisado = null; // avisado: respuesta cortada ya avisada (si se insiste, se usa tal cual)
+function pedirManual(texto, { parte, de, comprobar } = {}) {
   const dlg = $('#dlg-manual');
   $('#manual-peticion').value = texto;
   $('#manual-respuesta').value = '';
   $('#manual-ver').open = false;
+  $('#manual-error').hidden = true;
+  $('#manual-parte').hidden = !de;
+  if (de) $('#manual-parte').textContent = `Parte ${parte} de ${de}: la guía es larga y los chats gratuitos cortan las respuestas, así que va por partes.`;
+  $('#manual-donde').textContent = parte > 1 ? 'Pégala en el MISMO chat de antes, debajo de su última respuesta, y espera a que termine.' : 'Pégala en un chat nuevo y espera a que termine de responder.';
+  comprobarManual = comprobar ?? null;
+  avisado = null;
   dlg.returnValue = '';
   dlg.showModal();
   return new Promise((ok, mal) => dlg.addEventListener('close', () => {
@@ -84,6 +91,16 @@ function pedirManual(texto) {
     else mal(Object.assign(new Error('Cancelado'), { name: 'AbortError' }));
   }, { once: true }));
 }
+$('#dlg-manual form').addEventListener('submit', (e) => { // si lo pegado no sirve, se explica sin cerrar el diálogo
+  if (e.submitter?.value !== 'ok' || !comprobarManual) return;
+  const r = $('#manual-respuesta').value, msg = comprobarManual(r);
+  const aviso = msg.startsWith('aviso:');
+  if (!msg || (aviso && avisado === r)) return;
+  e.preventDefault();
+  $('#manual-error').textContent = aviso ? msg.slice(6) : msg;
+  $('#manual-error').hidden = false;
+  if (aviso) avisado = r;
+});
 $('#manual-copiar').addEventListener('click', async (e) => {
   if (!(await copiar(e.currentTarget, $('#manual-peticion').value))) { $('#manual-ver').open = true; $('#manual-peticion').select(); }
 });

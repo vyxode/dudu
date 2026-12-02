@@ -193,6 +193,7 @@
   <dialog id="dlg-manual" class="dlg-centro" aria-labelledby="manual-titulo">
     <form method="dialog" class="dlg">
       <h1 id="manual-titulo">Pídeselo a tu chat</h1>
+      <p class="parte-manual" id="manual-parte" hidden></p>
       <ol class="pasos-manual">
         <li>
           <p>Copia la petición de Dudu.</p>
@@ -200,7 +201,7 @@
           <details id="manual-ver"><summary>Ver la petición</summary><textarea id="manual-peticion" readonly aria-label="Petición para tu chat"></textarea></details>
         </li>
         <li>
-          <p>Pégala en un chat nuevo y espera a que termine de responder.</p>
+          <p id="manual-donde">Pégala en un chat nuevo y espera a que termine de responder.</p>
           <p class="fila">
             <a class="secundario peque" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Abrir Claude</a>
             <a class="secundario peque" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Abrir ChatGPT</a>
@@ -210,6 +211,7 @@
         <li>
           <label for="manual-respuesta">Copia la respuesta entera y pégala aquí.</label>
           <textarea id="manual-respuesta" required placeholder="{ &quot;titulo&quot;: … }"></textarea>
+          <p class="error-manual" id="manual-error" role="alert" hidden></p>
         </li>
       </ol>
       <div class="acciones-dlg">

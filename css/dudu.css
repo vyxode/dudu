@@ -513,3 +513,6 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .resumen .nota { font-size: 14px; }
 .fin-pruebas .fila { justify-content: center; }
 .fin-pruebas .secundario { border-color: #000; color: #000; }
+
+.parte-manual { padding: 10px 14px; border-radius: 12px; background: #2a2410; color: var(--amarillo); font: 700 15px var(--ui); }
+.error-manual { margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: #2a0f0c; border: 1.5px solid var(--rojo); color: #ffb3a8; font-size: 15px; }
